@@ -100,14 +100,14 @@ def run_tests():
     server = HTTPServer(("127.0.0.1", 8189), FirmwareMockServer)
     server_thread = threading.Thread(target=server.serve_forever, daemon=True)
     server_thread.start()
-    print("✓ Local Firmware Mock Server running on http://127.0.0.1:8189")
+    print("[OK] Local Firmware Mock Server running on http://127.0.0.1:8189")
 
     results = []
 
     with sync_playwright() as p:
         # Launch installed Google Chrome
         browser = p.chromium.launch(channel="chrome", headless=True)
-        print("✓ Google Chrome browser engine launched via Playwright")
+        print("[OK] Google Chrome browser engine launched via Playwright")
 
         # -------------------------------------------------------------
         # TEST SUITE 1: Samsung Galaxy S24 FE Mobile Viewport
@@ -128,23 +128,23 @@ def run_tests():
         # 1. Check no horizontal overflow
         no_overflow = s24_page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth")
         assert no_overflow, "Horizontal overflow detected on S24 FE setup page!"
-        print("  ✓ Zero horizontal overflow (scrollWidth <= 390px)")
+        print("  [OK] Zero horizontal overflow (scrollWidth <= 390px)")
 
         # 2. Check touch targets >= 44px
         btn_refresh_box = s24_page.locator("button:has-text('Refresh')").bounding_box()
         assert btn_refresh_box["height"] >= 44, f"Refresh button height {btn_refresh_box['height']} < 44px"
-        print(f"  ✓ Touch target Refresh Button: {btn_refresh_box['width']:.1f}x{btn_refresh_box['height']:.1f}px (>=44px)")
+        print(f"  [OK] Touch target Refresh Button: {btn_refresh_box['width']:.1f}x{btn_refresh_box['height']:.1f}px (>=44px)")
 
         btn_connect_box = s24_page.locator("button:has-text('Connect & Reboot')").bounding_box()
         assert btn_connect_box["height"] >= 44, f"Connect button height {btn_connect_box['height']} < 44px"
-        print(f"  ✓ Touch target Connect Button: {btn_connect_box['width']:.1f}x{btn_connect_box['height']:.1f}px (>=44px)")
+        print(f"  [OK] Touch target Connect Button: {btn_connect_box['width']:.1f}x{btn_connect_box['height']:.1f}px (>=44px)")
 
         # 3. Test Wi-Fi network selection
         first_item = s24_page.locator(".wifi-item").first
         first_item.click()
         ssid_val = s24_page.input_value("#ssid")
         assert ssid_val == "GIA-Stage-WiFi", f"Unexpected SSID filled: {ssid_val}"
-        print(f"  ✓ Wi-Fi click-to-fill auto-fills SSID: '{ssid_val}'")
+        print(f"  [OK] Wi-Fi click-to-fill auto-fills SSID: '{ssid_val}'")
 
         # 4. Test Password SHOW / HIDE toggle
         pass_input = s24_page.locator("#pass")
@@ -156,22 +156,22 @@ def run_tests():
         toggle_btn.click()
         assert pass_input.get_attribute("type") == "text", "Password unmask failed!"
         assert toggle_btn.text_content() == "HIDE", "Toggle text should change to HIDE"
-        print("  ✓ Password unmask toggle: type 'password' -> 'text' (Button: SHOW -> HIDE)")
+        print("  [OK] Password unmask toggle: type 'password' -> 'text' (Button: SHOW -> HIDE)")
 
         # Capture S24 FE setup screenshot
         s24_setup_png = OUTPUT_DIR / "01_s24fe_setup_unmasked.png"
         s24_page.screenshot(path=str(s24_setup_png))
-        print(f"  ✓ Saved screenshot: {s24_setup_png.name}")
+        print(f"  [OK] Saved screenshot: {s24_setup_png.name}")
 
         # 5. Test form submission -> /connect -> SAVED_HTML
         s24_page.click("button:has-text('Connect & Reboot')")
         s24_page.wait_for_selector(".card")
         saved_text = s24_page.locator(".card").text_content()
         assert "WiFi Credentials Saved" in saved_text
-        print("  ✓ Form submission renders clean Saved Confirmation Card")
+        print("  [OK] Form submission renders clean Saved Confirmation Card")
         s24_saved_png = OUTPUT_DIR / "02_s24fe_saved_card.png"
         s24_page.screenshot(path=str(s24_saved_png))
-        print(f"  ✓ Saved screenshot: {s24_saved_png.name}")
+        print(f"  [OK] Saved screenshot: {s24_saved_png.name}")
 
         # -------------------------------------------------------------
         # TEST SUITE 2: Samsung Galaxy S24 FE - Live Monitor (/monitor)
@@ -184,12 +184,12 @@ def run_tests():
         # Check no horizontal overflow
         no_overflow_mon = s24_page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth")
         assert no_overflow_mon, "Horizontal overflow detected on S24 FE monitor page!"
-        print("  ✓ Zero horizontal overflow on live monitor (scrollWidth <= 390px)")
+        print("  [OK] Zero horizontal overflow on live monitor (scrollWidth <= 390px)")
 
         # Check tabular-nums CSS
         has_tabular = s24_page.evaluate("() => getComputedStyle(document.querySelector('.box')).fontVariantNumeric.includes('tabular-nums')")
         assert has_tabular, "font-variant-numeric: tabular-nums missing on .box!"
-        print("  ✓ Tabular numerals active: font-variant-numeric: tabular-nums confirmed")
+        print("  [OK] Tabular numerals active: font-variant-numeric: tabular-nums confirmed")
 
         # Check telemetry values
         ip_text = s24_page.locator("#ip-val").text_content()
@@ -200,12 +200,12 @@ def run_tests():
         assert status_text == "Connected"
         assert dmx_text == "Active"
         assert "packets" in rx_text
-        print(f"  ✓ Telemetry verified: IP={ip_text}, Status={status_text}, DMX={dmx_text}, RX={rx_text}")
+        print(f"  [OK] Telemetry verified: IP={ip_text}, Status={status_text}, DMX={dmx_text}, RX={rx_text}")
 
         # Capture S24 FE monitor screenshot
         s24_monitor_png = OUTPUT_DIR / "03_s24fe_live_monitor.png"
         s24_page.screenshot(path=str(s24_monitor_png))
-        print(f"  ✓ Saved screenshot: {s24_monitor_png.name}")
+        print(f"  [OK] Saved screenshot: {s24_monitor_png.name}")
 
         s24_context.close()
 
@@ -226,10 +226,10 @@ def run_tests():
 
         # Verify centered container and desktop layout
         container_box = desktop_page.locator(".container").bounding_box()
-        print(f"  ✓ Centered container width: {container_box['width']:.1f}px (Max: 360px)")
+        print(f"  [OK] Centered container width: {container_box['width']:.1f}px (Max: 360px)")
         desktop_setup_png = OUTPUT_DIR / "04_desktop_swift3_setup.png"
         desktop_page.screenshot(path=str(desktop_setup_png))
-        print(f"  ✓ Saved screenshot: {desktop_setup_png.name}")
+        print(f"  [OK] Saved screenshot: {desktop_setup_png.name}")
 
         print("\n[TEST 4] Acer Swift 3 Windows 11 Desktop - Live Monitor Page (/monitor)")
         desktop_page.goto("http://127.0.0.1:8189/monitor")
@@ -238,7 +238,7 @@ def run_tests():
 
         desktop_monitor_png = OUTPUT_DIR / "05_desktop_swift3_live_monitor.png"
         desktop_page.screenshot(path=str(desktop_monitor_png))
-        print(f"  ✓ Saved screenshot: {desktop_monitor_png.name}")
+        print(f"  [OK] Saved screenshot: {desktop_monitor_png.name}")
 
         # Test bidirectional navigation back to /setup
         setup_link = desktop_page.locator("a:has-text('Network Setup')")
@@ -246,13 +246,13 @@ def run_tests():
         setup_link.click()
         desktop_page.wait_for_selector(".wifi-box")
         assert "/setup" in desktop_page.url, "Navigation back to /setup failed!"
-        print("  ✓ Bidirectional navigation verified: clicked 'Network Setup' -> returned to /setup")
+        print("  [OK] Bidirectional navigation verified: clicked 'Network Setup' -> returned to /setup")
 
         desktop_context.close()
         browser.close()
 
     server.shutdown()
-    print("\n🎉 ALL PLAYWRIGHT CHROME TESTS PASSED 100% WITH ZERO ERRORS!")
+    print("\n[PASS] ALL PLAYWRIGHT CHROME TESTS PASSED 100% WITH ZERO ERRORS!")
 
 
 if __name__ == "__main__":

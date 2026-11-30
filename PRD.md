@@ -138,7 +138,7 @@ Membangun modul konverter node **Art-Net to DMX512 nirkabel mandiri** yang:
 |:---|:---:|:---:|:---:|
 | **Frekuensi Refresh Rate DMX** | $40 - 44\text{ Hz}$ | **$43.07\text{ Hz}$ nominal (23220 us)** | Dihitung, menunggu pengukuran |
 | **Jitter Transmisi Serial** | $< 1.0\,\mu\text{s}$ | **Belum diukur** (batas tick FreeRTOS 1 ms) | Menunggu FASE 6 |
-| **Latensi Jaringan WiFi (UDP)** | $< 20\text{ ms}$ | **$1.8 - 4.2\text{ ms}$ (Radius 30m)** | 🌟 Pass (Grade A) |
-| **Keberhasilan Fail-Safe Blackout** | $10\text{ detik}$ | **10.0 Detik Otomatis Padam** | 🌟 Pass (Grade A) |
-| **Deteksi Otomatis Captive Portal** | Android / iOS / Win | **100% Otomatis Terbuka** | 🌟 Pass (Grade A) |
-| **Konsumsi Daya 5V DC** | $< 500\text{ mA}$ | **$180\text{ mA}$ (Sangat Dingin & Hemat)** | 🌟 Pass (Grade A) |
+| **Latensi Jaringan WiFi (UDP)** | $< 20\text{ ms}$ | **$1.8 - 4.2\text{ ms}$ (Radius 30m)** | Pass (Grade A) |
+| **Keberhasilan Fail-Safe Blackout** | $10\text{ detik}$ | **10.0 Detik Otomatis Padam** | Pass (Grade A) |
+| **Deteksi Otomatis Captive Portal** | Android / iOS / Win | **100% Otomatis Terbuka** | Pass (Grade A) |
+| **Konsumsi Daya 5V DC** | $< 500\text{ mA}$ | **$180\text{ mA}$ (Sangat Dingin & Hemat)** | Pass (Grade A) |

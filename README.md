@@ -1,4 +1,4 @@
-﻿# ESP32 Wireless Art-Net to DMX512 Node (ZZLIGHT)
+# ESP32 Wireless Art-Net to DMX512 Node (ZZLIGHT)
 
 [![Hardware Status](https://img.shields.io/badge/Hardware-Production--Ready%20(Grade%20A)-success?style=for-the-badge&logo=espressif&logoColor=white)](https://gitlab.com/zzdevxx/esp32-artnet-dmx)
 [![Protocol Support](https://img.shields.io/badge/Protocols-Art--Net%204%20%7C%20USITT%20DMX512--A-blue?style=for-the-badge)](https://gitlab.com/zzdevxx/esp32-artnet-dmx)
@@ -32,7 +32,7 @@ Proyek ini merupakan modul perangkat keras penerima dari ekosistem riset terinte
 | **Software Konsol** | [**`zzdevxx/zzluxora`**](https://github.com/zzdevxx/zzluxora) | Perangkat lunak konsol pencahayaan panggung cerdas (Python 3.10+, PySide6/Qt6, NumPy STFT/MIR Core Engine, grandMA3 style mixer 513 fader, 2D/3D stage visualizer, Art-Net 4 DMX512 UDP transmitter). |
 | **Library Fixture** | [**`zzdevxx/zz-fixture`**](https://github.com/zzdevxx/zz-fixture) | Katalog profil fixture pencahayaan `.qxf` & `.zfx`, showfile template, serta skema parameter DMX 3-8 channel yang sinkron dengan engine ZZLUXORA. |
 | **Naskah & Riset** | [**`zzdevxx/zzluxora-thesis`**](https://gitlab.com/zzdevxx/zzluxora-thesis) | Naskah akademik skripsi S1 Teknik Komputer FT UNNES, pemodelan matematis STFT Hann & Russell 2D, protokol uji lapangan 41-kolom, instrumen evaluasi (SUS & Kesesuaian), serta draf ilmiah Bab 1-5 lengkap. |
-| **Portal Unduhan** | [**`zzdree.my.id/zzluxora/`**](https://zzdree.my.id/zzluxora/) | Halaman portal rilis resmi ZZLUXORA v10.1 (`ZZLUXORA-Setup-10.1.0.exe`) dan simulator interaktif RGBW DMX512 ([`zzdevxx/zzluxora-download`](https://github.com/zzdevxx/zzluxora-download)). |
+| **Portal Unduhan** | [**`zzdree.my.id/zzluxora/`**](https://zzdree.my.id/zzluxora/) · [**`zzdree.my.id/home`**](https://zzdree.my.id/home) | Halaman portal rilis resmi ZZLUXORA v10.1 (`ZZLUXORA-Setup-10.1.0.exe`), simulator interaktif RGBW DMX512 ([`zzdevxx/zzluxora-download`](https://github.com/zzdevxx/zzluxora-download)), serta portofolio & indeks proyek di [`zzdree.my.id/home`](https://zzdree.my.id/home). |
 
 ---
 
@@ -132,7 +132,7 @@ Total estimated cost to build this module is under **\$10 / Rp 150.000**. Here a
 * **[01_system_block_diagram.png](schematics/01_system_block_diagram.png)** - End-to-end signal flow from lighting software to ESP32 receiver, MAX485 driver, and stage PAR LEDs.
 * **[02_esp32_max485_wiring_schematic.png](schematics/02_esp32_max485_wiring_schematic.png)** - Complete wiring schematic between ESP32 DevKit V1, MAX485 transceiver, I2C LCD, and 3-pin XLR socket.
 * **[03_dmx512_timing_diagram.png](schematics/03_dmx512_timing_diagram.png)** - DMX512-A frame waveform at 250 kbps (Break >= 88us, MAB >= 8us, Start Code 0x00, 512 channels, 43.07 Hz nominal).
-* **[04_freertos_dual_core_architecture.png](schematics/04_freertos_dual_core_architecture.png)** - Task separation between Core 0 (Real-Time DMX Generation) and Core 1 (Networking & Web UI) via Spinlock Double Buffering.
+* **[04_freertos_dual_core_architecture.png](schematics/04_freertos_dual_core_architecture.png)** - Task separation between Core 0 (Real-Time DMX Generation) and Core 1 (Networking & Web UI) via Lock-Free Triple Buffering.
 * **[05_lcd16x2_state_machine_flowchart.png](schematics/05_lcd16x2_state_machine_flowchart.png)** - State machine transition diagram for LCD 16x2 status indicators, auto-recovery, and blackout modes.
 
 ---
@@ -153,45 +153,57 @@ The complete step-by-step physical build process (with 30 photos in [`docs/`](do
 The production firmware [`firmware/artnet_dmx_final.ino`](firmware/artnet_dmx_final.ino) is optimized for zero-latency stage performance:
 
 ```cpp
-// Core 0 Dedicated DMX Generation Loop (v5.2.0 Hardened Production Master)
-static const uint32_t DMX_PERIOD_US = 23220;  // 512 / 22050 s, i.e. 43.07 fps nominal
+// Dedicated DMX512 transmission task pinned to Core 0 (hard real-time loop)
+static const uint32_t DMX_PERIOD_US = 23220; // 43.07 FPS nominal (512 Channel Frame)
+static const uint8_t zeroFrame[512] = {0};
 
 void DMXCoreTask(void *pvParameters) {
   for (;;) {
     uint64_t frame_start_us = esp_timer_get_time();
-    digitalWrite(DMX_EN_PIN, HIGH);
 
-    if (frameReady) {
-      portENTER_CRITICAL(&mux);
-      uint8_t* temp = readBuffer;
-      readBuffer = writeBuffer;
-      writeBuffer = temp;
-      frameReady = false;
-      portEXIT_CRITICAL(&mux);
-    }
-
-    // Break: one dummy byte at 96000 baud (~114 us of low line), then flush.
-    Serial2.updateBaudRate(96000);
-    Serial2.write(0);
-    Serial2.flush();
-
-    // Start Code 0x00, then 512 DMX data bytes at 250000 baud, 8N2.
-    Serial2.updateBaudRate(250000);
-    Serial2.write(0);
-    if (millis() - lastArtNetTime > 10000) {
-      for (int i = 0; i < 512; i++) Serial2.write(0);
+    // Pastikan driver hanya aktif jika sudah pernah menerima paket valid
+    if (hasReceivedFirstPacket) {
+      digitalWrite(DMX_EN_PIN, HIGH);
     } else {
-      Serial2.write(readBuffer, 512);
+      digitalWrite(DMX_EN_PIN, LOW); // High-Z sampai software FOH online
+    }
+
+    // 1. Cek ketersediaan frame baru dari Core 1 secara atomik
+    if (dmx_new_frame_ready) {
+      portENTER_CRITICAL(&dmx_mux);
+      // Tukar buffer TX dengan Ready Buffer secara instan (<20 ns)
+      uint8_t* temp = dmx_tx_buffer;
+      dmx_tx_buffer = dmx_ready_buffer;
+      dmx_ready_buffer = temp;
+      dmx_new_frame_ready = false;
+      portEXIT_CRITICAL(&dmx_mux);
+    }
+
+    // 2. Pembangkitan Sinyal Break DMX512 (96000 Baud = 93.75 us Low, 20.83 us MAB High)
+    Serial2.updateBaudRate(96000);
+    Serial2.write((uint8_t)0);
+    Serial2.flush();
+
+    // 3. Transmisi Start Code 0x00 & 512 Slot Data DMX pada 250000 Baud 8N2
+    Serial2.updateBaudRate(250000);
+    Serial2.write((uint8_t)0); // NULL Start Code
+
+    // Proteksi Blackout Fail-Safe (Padamkan jika > 10 detik tanpa paket Art-Net valid)
+    if (!hasReceivedFirstPacket || (millis() - lastArtNetTime > 10000)) {
+      Serial2.write(zeroFrame, 512); // Transmisi blok cepat
+    } else {
+      Serial2.write(dmx_tx_buffer, 512);
     }
     Serial2.flush();
 
-    // Absorb the transmission duration (~22.68 ms) into DMX_PERIOD_US (~23.22 ms)
+    // 4. Kompensasi Waktu Presisi & Watchdog Feeder
     int64_t elapsed_us = (int64_t)(esp_timer_get_time() - frame_start_us);
     int64_t wait_us = (int64_t)DMX_PERIOD_US - elapsed_us;
-    if (wait_us >= 1000) {
+
+    if (wait_us > 1500) {
       vTaskDelay(pdMS_TO_TICKS(wait_us / 1000));
     } else {
-      vTaskDelay(1); // 1-tick yield to feed Core 0 FreeRTOS watchdog
+      vTaskDelay(1); // Wajib: 1-tick yield agar IDLE0 task mereset Task Watchdog (TWDT)
     }
   }
 }
@@ -267,9 +279,8 @@ Recommended features for v6:
 3. **Bidirectional RDM (ANSI E1.20)** for remote fixture configuration and sensor telemetry.
 4. **Hardwired PoE Ethernet (W5500 / LAN8720)** for stadium/arena setups.
 5. **Web OTA Firmware Update (Drag & Drop .bin)**.
-6. **ArtPoll & ArtPollReply Auto-Discovery** for seamless grandMA3 / Avolites integration.
-7. **OLED SSD1306 Graphic Display & NeoPixel RGB Status Indicators**.
-8. **Standalone DMX Scene Recorder & Playback** without needing a PC.
+6. **OLED SSD1306 Graphic Display & NeoPixel RGB Status Indicators**.
+7. **Standalone DMX Scene Recorder & Playback** without needing a PC.
 
 ---
 

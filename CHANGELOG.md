@@ -144,9 +144,8 @@ Bagi Anda yang ingin melanjutkan tongkat estafet pengembangan ke **v6.0.0**, ber
 3. **Bidirectional RDM (ANSI E1.20):** Diagnostik suhu fixture lampu panggung dan konfigurasi start address dari jarak jauh.
 4. **Hardwired Ethernet (W5500 / LAN8720 PoE):** Port kabel RJ45 fisik anti-interferensi RF untuk panggung stadion besar.
 5. **Over-The-Air (OTA) Web Firmware Update:** Pembaruan firmware drag-and-drop file `.bin` via browser.
-6. **Auto-Discovery Engine (ArtPoll & ArtPollReply):** Auto-deteksi nama node di konsol lighting (*grandMA3, Avolites, Chamsys*).
-7. **OLED SSD1306 & NeoPixel RGB Status:** Tampilan visual bar-graph channel grafis dan cincin status RGB yang dinamis.
-8. **Standalone DMX Scene Recorder & Playback:** Perekam adegan panggung ke Flash/MicroSD tanpa butuh laptop menyala.
+6. **OLED SSD1306 & NeoPixel RGB Status:** Tampilan visual bar-graph channel grafis dan cincin status RGB yang dinamis.
+7. **Standalone DMX Scene Recorder & Playback:** Perekam adegan panggung ke Flash/MicroSD tanpa butuh laptop menyala.
 
 ---
 

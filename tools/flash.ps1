@@ -39,7 +39,7 @@ if (-not $Port) {
     if ($devices) {
         if ($devices[0].Name -match '\((COM\d+)\)') {
             $Port = $Matches[1]
-            Write-Host "✓ Terdeteksi port serial otomatis: $Port ($($devices[0].Name))" -ForegroundColor Green
+            Write-Host "[OK] Terdeteksi port serial otomatis: $Port ($($devices[0].Name))" -ForegroundColor Green
         }
     }
 }
@@ -47,7 +47,7 @@ if (-not $Port) {
     $ports = [System.IO.Ports.SerialPort]::GetPortNames()
     if ($ports.Count -eq 1) {
         $Port = $ports[0]
-        Write-Host "✓ Menggunakan port tunggal terdeteksi: $Port" -ForegroundColor Green
+        Write-Host "[OK] Menggunakan port tunggal terdeteksi: $Port" -ForegroundColor Green
     } elseif ($ports.Count -gt 1) {
         $Port = $ports[0]
         Write-Host "! Ditemukan banyak port ($($ports -join ', ')). Memilih $Port." -ForegroundColor Yellow
@@ -95,7 +95,7 @@ Write-Host "------------------------------------------------------------" -Foreg
 
 if ($LASTEXITCODE -eq 0) {
     Write-Host "------------------------------------------------------------" -ForegroundColor Gray
-    Write-Host "🎉 FLASHING SELESAI & BERHASIL 100%!" -ForegroundColor Green
+    Write-Host "[OK] FLASHING SELESAI & BERHASIL 100%!" -ForegroundColor Green
     Write-Host "ESP32 telah di-hard-reset dan kini menjalankan firmware v5.2.0." -ForegroundColor Green
     Write-Host "Layar LCD 16x2 akan menampilkan 'ZZLIGHT PROJECT' lalu 'ARTNET-DMX'." -ForegroundColor Green
 } else {
