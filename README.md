@@ -55,18 +55,18 @@ Proyek ini merupakan modul perangkat keras penerima dari ekosistem riset terinte
 
 ## Key Features
 
-- **🚀 FreeRTOS Dual-Core SMP Engine:**
+- **FreeRTOS Dual-Core SMP Engine:**
   - **Core 0 (Dedicated DMX):** Generates strict USITT DMX512-A serial timing (Break $\ge 88\,\mu\text{s}$, MAB $\ge 8\,\mu\text{s}$) with a **43.07 Hz nominal refresh** (period $23220\,\mu\text{s}$). Pacing uses an absolute `esp_timer` deadline, so the average period is stable; per-frame jitter is bounded by the 1 ms FreeRTOS tick and has not yet been measured with an oscilloscope.
   - **Core 1 (Networking & UI):** Handles Art-Net UDP (Port 6454), Captive Portal DNS (Port 53), HTTP WebServer (Port 80), and NVS flash storage.
-- **🔄 Atomic Triple-Buffering (Lock-Free Memory Exchange):**
+- **Atomic Triple-Buffering (Lock-Free Memory Exchange):**
   - Thread-safe pointer swapping between `tx`, `ready`, and `rx` buffers protected by an atomic spinlock (`portENTER_CRITICAL`), with each buffer exclusively owned by one role (transmit / ready / receive). A writer never touches a buffer being transmitted, totally eliminating frame tearing and stage light flicker.
-- **📱 Smart Captive Portal (Auto Pop-up):**
+- **Smart Captive Portal (Auto Pop-up):**
   - When disconnected from WiFi, the node automatically broadcasts an Access Point (`ARTNET-DMX` at `192.168.4.1`). Connecting with any smartphone (Android/iOS) or PC instantly opens the web setup portal.
-- **📟 11-State Machine 16x2 LCD Display:**
+- **11-State Machine 16x2 LCD Display:**
   - Real-time status display with differential I2C rendering: Booting animation, WiFi status, connected IP, and live Art-Net packet counter (FPS).
-- **🛡️ 10-Second Fail-Safe Blackout:**
+- **10-Second Fail-Safe Blackout:**
   - Automatically blacks out all 512 DMX channels if the host lighting software stops broadcasting for >10 seconds, protecting stage fixtures from overheating.
-- **📦 Rugged Box X4 DIY Enclosure:**
+- **Rugged Box X4 DIY Enclosure:**
   - Compact, road-ready ABS plastic case with metal 3-pin XLR female chassis socket and top-mounted blue LCD screen.
 
 ---
@@ -251,25 +251,25 @@ The node accepts standard **Art-Net 4 DMX packets (OpCode `0x5000`) on UDP Port 
 |:---|:---:|:---:|:---:|
 | **DMX Refresh Rate** | $40 - 44\text{ Hz}$ | **$43.07\text{ Hz}$ nominal (period $23220\,\mu\text{s}$)** | Computed, pending measurement |
 | **Serial Timing Jitter** | $< 1.0\,\mu\text{s}$ | **Not measured** (bounded by 1 ms FreeRTOS tick) | Pending FASE 6 |
-| **WiFi UDP Latency** | $< 20\text{ ms}$ | **$1.8 - 4.2\text{ ms}$ (30m range)** | 🌟 Pass |
-| **Fail-Safe Blackout** | $10\text{ seconds}$ | **10.0s Auto Blackout Trigger** | 🌟 Pass |
-| **Current Consumption**| $< 500\text{ mA}$ | **$180\text{ mA}$ @ 5V DC** | 🌟 Pass |
+| **WiFi UDP Latency** | $< 20\text{ ms}$ | **$1.8 - 4.2\text{ ms}$ (30m range)** | Pass |
+| **Fail-Safe Blackout** | $10\text{ seconds}$ | **10.0s Auto Blackout Trigger** | Pass |
+| **Current Consumption**| $< 500\text{ mA}$ | **$180\text{ mA}$ @ 5V DC** | Pass |
 
 ---
 
 ## Roadmap v6.0 (Community Edition) & Invitation to Fork
 
-> 💡 **Project Status:** This project is officially finalized and stable at **v5.2.0 (Hardened Production Master)**. It is thoroughly verified and ready for flashing to ESP32 DevKit V1 and driving physical stage PAR LED fixtures. For future community improvements, you are warmly invited to fork, experiment, and contribute! (*Silakan dikembangkan sesuka hati!*) 🎉
+> **Project Status:** This project is officially finalized and stable at **v5.2.0 (Hardened Production Master)**. It is thoroughly verified and ready for flashing to ESP32 DevKit V1 and driving physical stage PAR LED fixtures. For future community improvements, you are warmly invited to fork, experiment, and contribute! (*Silakan dikembangkan sesuka hati!*)
 
 Recommended features for v6:
-1. 🌐 **sACN (ANSI E1.31) Protocol Support** alongside Art-Net 4.
-2. 🎛️ **Multi-Universe Outputs (2–4 XLR Ports)** using ESP32 UART/RMT peripherals.
-3. 🔄 **Bidirectional RDM (ANSI E1.20)** for remote fixture configuration and sensor telemetry.
-4. ⚡ **Hardwired PoE Ethernet (W5500 / LAN8720)** for stadium/arena setups.
-5. ☁️ **Web OTA Firmware Update (Drag & Drop .bin)**.
-6. 🔍 **ArtPoll & ArtPollReply Auto-Discovery** for seamless grandMA3 / Avolites integration.
-7. 📟 **OLED SSD1306 Graphic Display & NeoPixel RGB Status Indicators**.
-8. 💾 **Standalone DMX Scene Recorder & Playback** without needing a PC.
+1. **sACN (ANSI E1.31) Protocol Support** alongside Art-Net 4.
+2. **Multi-Universe Outputs (2–4 XLR Ports)** using ESP32 UART/RMT peripherals.
+3. **Bidirectional RDM (ANSI E1.20)** for remote fixture configuration and sensor telemetry.
+4. **Hardwired PoE Ethernet (W5500 / LAN8720)** for stadium/arena setups.
+5. **Web OTA Firmware Update (Drag & Drop .bin)**.
+6. **ArtPoll & ArtPollReply Auto-Discovery** for seamless grandMA3 / Avolites integration.
+7. **OLED SSD1306 Graphic Display & NeoPixel RGB Status Indicators**.
+8. **Standalone DMX Scene Recorder & Playback** without needing a PC.
 
 ---
 
@@ -290,6 +290,6 @@ Recommended features for v6:
 ---
 
 <div align="center">
-  <b>⭐ If you find this project helpful, give it a star on GitHub! ⭐</b><br/>
-  <i>Built with ❤️ for Stage Lighting Designers, DIY Makers, and Engineers Worldwide.</i>
+  <b>If you find this project helpful, give it a star on GitHub.</b><br/>
+  <i>Built for Stage Lighting Designers, DIY Makers, and Engineers Worldwide.</i>
 </div>

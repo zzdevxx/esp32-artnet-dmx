@@ -70,7 +70,7 @@ if (-not (Test-Path $BinFile) -or -not (Test-Path $BootFile) -or -not (Test-Path
 }
 
 Write-Host "============================================================" -ForegroundColor Cyan
-Write-Host "⚡ ZZLIGHT ESP32 Flasher — v5.2.0 Hardened Production Master" -ForegroundColor Cyan
+Write-Host "ZZLIGHT ESP32 Flasher - v5.2.0 Hardened Production Master" -ForegroundColor Cyan
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host "Target Port : $Port" -ForegroundColor White
 Write-Host "Baud Rate   : $Baud" -ForegroundColor White

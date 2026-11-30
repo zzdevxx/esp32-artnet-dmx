@@ -121,7 +121,7 @@ def run_tests():
         )
         s24_page = s24_context.new_page()
 
-        print("\n[TEST 1] Samsung Galaxy S24 FE — Setup Page (/setup)")
+        print("\n[TEST 1] Samsung Galaxy S24 FE - Setup Page (/setup)")
         s24_page.goto("http://127.0.0.1:8189/setup")
         s24_page.wait_for_selector(".wifi-item")
 
@@ -174,9 +174,9 @@ def run_tests():
         print(f"  ✓ Saved screenshot: {s24_saved_png.name}")
 
         # -------------------------------------------------------------
-        # TEST SUITE 2: Samsung Galaxy S24 FE — Live Monitor (/monitor)
+        # TEST SUITE 2: Samsung Galaxy S24 FE - Live Monitor (/monitor)
         # -------------------------------------------------------------
-        print("\n[TEST 2] Samsung Galaxy S24 FE — Live Monitor Page (/monitor)")
+        print("\n[TEST 2] Samsung Galaxy S24 FE - Live Monitor Page (/monitor)")
         s24_page.goto("http://127.0.0.1:8189/monitor")
         s24_page.wait_for_selector(".box")
         time.sleep(1.2)  # Wait for first live update tick
@@ -220,7 +220,7 @@ def run_tests():
         )
         desktop_page = desktop_context.new_page()
 
-        print("\n[TEST 3] Acer Swift 3 Windows 11 Desktop — Setup Page (/setup)")
+        print("\n[TEST 3] Acer Swift 3 Windows 11 Desktop - Setup Page (/setup)")
         desktop_page.goto("http://127.0.0.1:8189/setup")
         desktop_page.wait_for_selector(".wifi-item")
 
@@ -231,7 +231,7 @@ def run_tests():
         desktop_page.screenshot(path=str(desktop_setup_png))
         print(f"  ✓ Saved screenshot: {desktop_setup_png.name}")
 
-        print("\n[TEST 4] Acer Swift 3 Windows 11 Desktop — Live Monitor Page (/monitor)")
+        print("\n[TEST 4] Acer Swift 3 Windows 11 Desktop - Live Monitor Page (/monitor)")
         desktop_page.goto("http://127.0.0.1:8189/monitor")
         desktop_page.wait_for_selector(".box")
         time.sleep(1.2)

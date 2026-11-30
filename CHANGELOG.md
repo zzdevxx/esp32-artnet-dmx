@@ -4,9 +4,9 @@ Dokumentasi komprehensif riwayat perancangan, evolusi kode firmware (v1.0 s/d v5
 
 Format pencatatan mengikuti standar industri [*Keep a Changelog*](https://keepachangelog.com/id/1.0.0/) dan penomoran versi semantik [*Semantic Versioning (SemVer)*](https://semver.org/).
 
-> 💡 **Status Versi Saat Ini:** Versi **v5.2.0** (`firmware/artnet_dmx_final.ino`) adalah **versi final stabil (*production-ready*)** yang sudah teruji, terbebas dari drift timing, dan siap di-flash langsung ke ESP32 untuk pengujian fisik panggung PAR LED.
+> **Status Versi Saat Ini:** Versi **v5.2.0** (`firmware/artnet_dmx_final.ino`) adalah **versi final stabil (*production-ready*)** yang sudah teruji, terbebas dari drift timing, dan siap di-flash langsung ke ESP32 untuk pengujian fisik panggung PAR LED.
 
-> ⚠️ **Koreksi klaim historis (dicatat, entri lama tidak diubah):** Klaim **44.1 Hz / zero-jitter $<0.05\,\mu\text{s}$** pada entri v4.0.0 di bawah **tidak didukung firmware**. Firmware v5.2.0 memakai periode `DMX_PERIOD_US = 23220` (**43.07 Hz nominal**) dengan penjadwalan terabsorpsi `esp_timer`; jitter per-frame dibatasi tick FreeRTOS 1 ms dan belum diukur dengan osiloskop. Lisensi repo ini adalah **Apache-2.0**, bukan MIT.
+> **Koreksi klaim historis (dicatat, entri lama tidak diubah):** Klaim **44.1 Hz / zero-jitter $<0.05\,\mu\text{s}$** pada entri v4.0.0 di bawah **tidak didukung firmware**. Firmware v5.2.0 memakai periode `DMX_PERIOD_US = 23220` (**43.07 Hz nominal**) dengan penjadwalan terabsorpsi `esp_timer`; jitter per-frame dibatasi tick FreeRTOS 1 ms dan belum diukur dengan osiloskop. Lisensi repo ini adalah **Apache-2.0**, bukan MIT.
 
 ---
 
@@ -139,14 +139,14 @@ Format pencatatan mengikuti standar industri [*Keep a Changelog*](https://keepac
 
 Bagi Anda yang ingin melanjutkan tongkat estafet pengembangan ke **v6.0.0**, berikut adalah beberapa ide fitur keren yang siap dieksekusi:
 
-1. 🌐 **Multi-Protocol Support (sACN / E1.31):** Menambahkan Streaming ACN (E1.31 multicast) berdampingan dengan Art-Net 4.
-2. 🎛️ **Multi-Universe Hardware Outputs (2–4 Universes):** Menghasilkan 2–4 port XLR fisik independen (1024–2048 channel) menggunakan periferal UART0/UART1/RMT ESP32.
-3. 🔄 **Bidirectional RDM (ANSI E1.20):** Diagnostik suhu fixture lampu panggung dan konfigurasi start address dari jarak jauh.
-4. ⚡ **Hardwired Ethernet (W5500 / LAN8720 PoE):** Port kabel RJ45 fisik anti-interferensi RF untuk panggung stadion besar.
-5. ☁️ **Over-The-Air (OTA) Web Firmware Update:** Pembaruan firmware drag-and-drop file `.bin` via browser.
-6. 🔍 **Auto-Discovery Engine (ArtPoll & ArtPollReply):** Auto-deteksi nama node di konsol lighting (*grandMA3, Avolites, Chamsys*).
-7. 📟 **OLED SSD1306 & NeoPixel RGB Status:** Tampilan visual bar-graph channel grafis dan cincin status RGB yang dinamis.
-8. 💾 **Standalone DMX Scene Recorder & Playback:** Perekam adegan panggung ke Flash/MicroSD tanpa butuh laptop menyala.
+1. **Multi-Protocol Support (sACN / E1.31):** Menambahkan Streaming ACN (E1.31 multicast) berdampingan dengan Art-Net 4.
+2. **Multi-Universe Hardware Outputs (2–4 Universes):** Menghasilkan 2–4 port XLR fisik independen (1024–2048 channel) menggunakan periferal UART0/UART1/RMT ESP32.
+3. **Bidirectional RDM (ANSI E1.20):** Diagnostik suhu fixture lampu panggung dan konfigurasi start address dari jarak jauh.
+4. **Hardwired Ethernet (W5500 / LAN8720 PoE):** Port kabel RJ45 fisik anti-interferensi RF untuk panggung stadion besar.
+5. **Over-The-Air (OTA) Web Firmware Update:** Pembaruan firmware drag-and-drop file `.bin` via browser.
+6. **Auto-Discovery Engine (ArtPoll & ArtPollReply):** Auto-deteksi nama node di konsol lighting (*grandMA3, Avolites, Chamsys*).
+7. **OLED SSD1306 & NeoPixel RGB Status:** Tampilan visual bar-graph channel grafis dan cincin status RGB yang dinamis.
+8. **Standalone DMX Scene Recorder & Playback:** Perekam adegan panggung ke Flash/MicroSD tanpa butuh laptop menyala.
 
 ---
 
