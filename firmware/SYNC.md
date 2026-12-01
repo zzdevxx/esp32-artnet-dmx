@@ -1,0 +1,85 @@
+# SYNC.md | firmware/
+
+Folder ini adalah **sumber** firmware modul Art-Net ke DMX512. Salinannya ada di repo skripsi: `zzluxora-thesis/artnet_projects/`.
+
+Setiap perubahan di folder ini wajib disalin ke sana dengan nama berkas yang sama. Jangan mengedit salinan secara terpisah.
+
+---
+
+## 1. Pasangan folder
+
+| Peran | Path |
+|:---|:---|
+| Sumber | `D:\ANDREAS\PERSONAL\esp32-artnet-dmx\firmware` |
+| Cermin | `D:\ANDREAS\PERSONAL\zzluxora-thesis\artnet_projects` |
+
+Arah: satu arah, sumber ke cermin.
+
+---
+
+## 2. Daftar berkas yang wajib berpasangan
+
+| Berkas | Ukuran | SHA-256 |
+|:---|---:|:---|
+| `artnet_dmx_final.ino` | 38.809 | `817C30A3EF651D6D19D6709F188F0A64BFB90EA025F8427E5D5385E1E4D802AB` |
+| `artnet_dmx_prompt.txt` | 9.461 | `E76B96C4CE77BE903925BAE565AD7FB72CBB3EE05381233FE1C52A84CF0A4E21` |
+| `artnet_dmx_v1.txt` | 2.920 | `CDE444A000B1B81C743A3B1B7BFD7CF95B76C6CA6824B34D0482787FE4CE0E32` |
+| `artnet_dmx_v2.txt` | 20.029 | `53287525DA328AEC1D5DF51B6FE9BC20BBDED659E9F8A5194FD660DE1DF38CF8` |
+| `artnet_dmx_v3.txt` | 23.687 | `F2D1D73D32C683616268AB7F3AD89BAADB6A53E5DCED7BA0EFE97A7CE1873EA8` |
+| `artnet_dmx_v4.txt` | 23.397 | `9E6040713317D60574586A8B7A21435B02A06B623D5C09F43991309447EE31AB` |
+| `artnet_dmx_v5.txt` | 38.809 | `817C30A3EF651D6D19D6709F188F0A64BFB90EA025F8427E5D5385E1E4D802AB` |
+
+Status 2 Desember 2026: semua berpasangan dan identik.
+
+`artnet_dmx_final.ino` dan `artnet_dmx_v5.txt` identik. Itu memang disengaja.
+
+---
+
+## 3. Salin setelah mengubah
+
+```powershell
+$fw='D:\ANDREAS\PERSONAL\esp32-artnet-dmx\firmware'
+$th='D:\ANDREAS\PERSONAL\zzluxora-thesis\artnet_projects'
+Copy-Item "$fw\artnet_dmx_final.ino" $th -Force
+```
+
+Ganti nama berkas sesuai yang diubah. Bila yang diubah hanya satu berkas, salin satu berkas saja.
+
+---
+
+## 4. Periksa paritas sebelum commit
+
+```powershell
+$fw='D:\ANDREAS\PERSONAL\esp32-artnet-dmx\firmware'
+$th='D:\ANDREAS\PERSONAL\zzluxora-thesis\artnet_projects'
+Get-ChildItem $fw -File | ForEach-Object {
+  $b = Join-Path $th $_.Name
+  $same = (Test-Path $b) -and ((Get-FileHash $_.FullName).Hash -eq (Get-FileHash $b).Hash)
+  "{0} -> {1}" -f $_.Name, $(if ($same) {'MATCH'} else {'DRIFT'})
+}
+```
+
+Semua baris harus `MATCH` sebelum commit. Bila ada `DRIFT`, salin berkasnya, jangan mengedit cermin.
+
+---
+
+## 5. Kapan wajib menyentuh repo ketiga
+
+| Perubahan | Dampak lanjutan |
+|:---|:---|
+| Versi firmware naik | Perbarui `REVIEW.md`, `CHANGELOG.md`, dan angka versi di naskah skripsi |
+| Perubahan protokol Art-Net | Periksa `zzluxora/core/artnet_sender.py` (port 6454, panjang paket 530 byte) |
+| Perubahan pin perangkat keras | Perbarui tabel perangkat keras di `../ECOSYSTEM.md` dan panduan LCD di naskah |
+| Berkas baru ditambahkan | Tambahkan ke daftar bagian 2 dan ke `zzluxora/tools/verify_ecosystem.py` |
+
+`verify_ecosystem.py` memuat daftar berkas secara eksplisit. Berkas baru tidak akan diperiksa sampai daftarnya diperbarui.
+
+---
+
+## 6. Dokumen terkait
+
+| Dokumen | Lokasi |
+|:---|:---|
+| Kontrak lintas repo ekosistem | [../ECOSYSTEM.md](../ECOSYSTEM.md) |
+| Ikhtisar skripsi | [../../zzluxora-thesis/ECOSYSTEM.md](../../zzluxora-thesis/ECOSYSTEM.md) |
+| Sisi cermin | [../../zzluxora-thesis/artnet_projects/SYNC.md](../../zzluxora-thesis/artnet_projects/SYNC.md) |
