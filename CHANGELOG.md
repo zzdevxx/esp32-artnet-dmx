@@ -4,9 +4,27 @@ Dokumentasi komprehensif riwayat perancangan, evolusi kode firmware (v1.0 s/d v5
 
 Format pencatatan mengikuti standar industri [*Keep a Changelog*](https://keepachangelog.com/id/1.0.0/) dan penomoran versi semantik [*Semantic Versioning (SemVer)*](https://semver.org/).
 
-> **Status Versi Saat Ini:** Versi **v5.2.0** (`firmware/artnet_dmx_final.ino`) adalah **versi final stabil (*production-ready*)** yang sudah teruji, terbebas dari drift timing, dan siap di-flash langsung ke ESP32 untuk pengujian fisik panggung PAR LED.
+> **Status Versi Saat Ini:** Firmware kerja berada pada rilis korektif **v5.2.1** dengan source txt aktif `firmware/artnet_dmx_v6.txt`. Repo tidak menyimpan berkas `.ino`; isi txt disalin menjadi sketch Arduino IDE saat flash manual. Build Arduino berhasil pada ESP32 core 3.3.12; uji upload dan PAR fisik belum dilakukan pada rilis ini.
 
 > **Koreksi klaim historis (dicatat, entri lama tidak diubah):** Klaim **44.1 Hz / zero-jitter $<0.05\,\mu\text{s}$** pada entri v4.0.0 di bawah **tidak didukung firmware**. Firmware v5.2.0 memakai periode `DMX_PERIOD_US = 23220` (**43.07 Hz nominal**) dengan penjadwalan terabsorpsi `esp_timer`; jitter per-frame dibatasi tick FreeRTOS 1 ms dan belum diukur dengan osiloskop. Lisensi repo ini adalah **Apache-2.0**, bukan MIT.
+
+---
+
+## [v5.2.1] - Corrective Build and ArtDmx Validation
+
+### Fixed
+- Reject ArtDmx payload lengths that are odd, outside 2..512, or longer than the received payload.
+- Drain unread bytes from oversized UDP datagrams and drop the truncated datagram so the receive loop can continue to subsequent packets.
+- Rework the Windows flasher to compile the canonical `.ino` into an isolated build directory, use only artifacts from that build, and require an explicit COM port. It refuses to upload if the port is not a present PnP device or compilation/artifact validation fails.
+- Fix sketch staging in the flasher: Arduino requires the sketch file name to match its containing folder, so a copy of the active txt source renamed to `artnet_dmx_final.ino` is staged into a folder named `artnet_dmx_final` before compilation (compiling a sketch whose file name differs from its folder fails with a missing-sketch error). Add `-BuildOnly` for a no-board build check; staging/build folders are created under `D:\ANDREAS\TEMP` when present and removed on exit.
+- Add `tools/sync_to_arduino_ide.ps1` for manual Arduino IDE flashing: copies the active txt source into the sketchbook folder `artnet_dmx_final` as a sketch, refuses to overwrite a differing sketchbook copy without `-Force`, and verifies the copy hash. Opening the txt contents pasted into a new IDE sketch is the equally valid manual method; no `.ino` file is kept in the repo.
+- Remove `artnet_dmx_final.ino` from `firmware/` and from the thesis mirror `artnet_projects/`: the repo source is txt-only now (`artnet_dmx_v6.txt` is the active source, older txt files are frozen archives). Update every tool that read the `.ino` path to read the txt source, and fix the flasher upload arguments for esptool v5 (`write-flash`, `--flash-mode`, `--flash-freq`, `--flash-size`); the underscore forms make esptool 5.3.1 exit with code 2 before touching the board.
+
+### Verification
+- Arduino CLI 1.6.0 build with ESP32 core 3.3.12 (latest available, verified with `core upgrade`) and DOIT ESP32 DEVKIT V1 succeeded via the staged sketch folder (sketch 1,019,932 bytes, 77% of program storage; globals 53,032 bytes, 16%). The sketchbook library `LiquidCrystal I2C` 1.1.2 (`architectures=avr`, name with spaces) was replaced with `LiquidCrystal_I2C` 2.0.0 (`architectures=all`, same class and API), which is the version Arduino IDE resolves for ESP32 boards. LCD runtime on physical hardware remains unverified.
+- Arduino IDE 2.3.11 opens the sketchbook copy of the sketch cleanly and offers DOIT ESP32 DEVKIT V1 in the board selector; with no board connected the IDE reports the board as not connected, so no upload was attempted from this session.
+- Native MSVC host boundary checks passed for even/minimum/maximum lengths, odd lengths, truncation, and out-of-range values. `firmware/tests/run_host_tests.ps1` extracts the production helper from the sketch and compiles the assertions against it.
+- Physical upload, UART waveform, Wi-Fi failover, and PAR output are not verified in this release.
 
 ---
 

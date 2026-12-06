@@ -1,103 +1,146 @@
 <#
 .SYNOPSIS
-    Automated Flashing Script for ZZLIGHT ESP32 Wireless Art-Net to DMX Node.
+    Build and, unless -BuildOnly is given, flash the ZZLIGHT ESP32 firmware.
+
 .DESCRIPTION
-    Flashes pre-compiled v5.2.0 Hardened Production Master binaries or builds from source
-    using esptool.exe and arduino-cli.
+    The canonical source is firmware/artnet_dmx_v6.txt (latest txt
+    revision; the repo holds no .ino sketch file). Arduino's build
+    requires the sketch file name to match its containing folder, so the
+    script stages a copy renamed to artnet_dmx_final.ino inside an
+    isolated folder named artnet_dmx_final, compiles there, validates
+    the generated artifacts, and only then (without -BuildOnly) esptool
+    uploads them to an explicitly named COM port. Staging/build
+    directories are created under D:\ANDREAS\TEMP when present,
+    otherwise under %TEMP%, and are removed again on exit.
+
 .PARAMETER Port
-    Serial COM port (default: auto-detected, e.g. COM10)
+    Explicit serial port, for example COM10. Required unless -BuildOnly is
+    given. The flasher never guesses a port: many Bluetooth virtual COM
+    ports are present on this machine and must not be selected by accident.
+
+.PARAMETER BuildOnly
+    Compile and validate artifacts only. No board needs to be connected.
+    This is the preflight check to run before opening Arduino IDE.
+
 .PARAMETER Baud
-    Flashing baud rate (default: 921600)
+    Upload baud rate.
 #>
 param(
     [string]$Port = "",
+    [switch]$BuildOnly,
+    [ValidateRange(9600, 2000000)]
     [int]$Baud = 921600
 )
 
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = 'Stop'
+if (-not $BuildOnly -and $Port -notmatch '^COM\d+$') {
+    throw 'Port wajib diisi eksplisit, contoh: -Port COM10. Gunakan -BuildOnly untuk memeriksa build tanpa board.'
+}
+
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RepoRoot = Split-Path -Parent $ScriptDir
-$BuildDir = Join-Path $RepoRoot "build"
-$BinFile = Join-Path $BuildDir "artnet_dmx_final.ino.bin"
-$BootFile = Join-Path $BuildDir "artnet_dmx_final.ino.bootloader.bin"
-$PartFile = Join-Path $BuildDir "artnet_dmx_final.ino.partitions.bin"
-$BootAppFile = Join-Path $BuildDir "boot_app0.bin"
+$Sketch = Join-Path $RepoRoot 'firmware\artnet_dmx_v6.txt'
+$Sketchbook = if ($env:ARDUINO_SKETCHBOOK) { $env:ARDUINO_SKETCHBOOK } else { Join-Path $env:USERPROFILE 'OneDrive\Documents\Arduino' }
+$Cli = Join-Path $env:ProgramFiles 'Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe'
+$Esp32Tools = Join-Path $env:LOCALAPPDATA 'Arduino15\packages\esp32\tools'
+$WorkRoot = if (Test-Path -LiteralPath 'D:\ANDREAS\TEMP') { 'D:\ANDREAS\TEMP' } else { $env:TEMP }
+$WorkDir = Join-Path $WorkRoot ('zzlight-build-' + [guid]::NewGuid().ToString('N'))
+$StageDir = Join-Path $WorkDir 'artnet_dmx_final'
+$StagedSketch = Join-Path $StageDir 'artnet_dmx_final.ino'
+$BuildDir = Join-Path $WorkDir 'build'
 
-# 1. Locate esptool.exe
-$esptool = "C:\Users\andre\AppData\Local\Arduino15\packages\esp32\tools\esptool_py\5.3.1\esptool.exe"
-if (-not (Test-Path $esptool)) {
-    $found = Get-ChildItem "C:\Users\andre\AppData\Local\Arduino15\packages\esp32\tools\esptool_py" -Recurse -Filter "esptool.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($found) { $esptool = $found.FullName }
+if (-not (Test-Path -LiteralPath $Cli -PathType Leaf)) {
+    throw "Arduino CLI tidak ditemukan: $Cli"
 }
-if (-not (Test-Path $esptool)) {
-    Write-Error "esptool.exe tidak ditemukan di Arduino15. Pastikan ESP32 Board Core terpasang."
+if (-not (Test-Path -LiteralPath $Sketch -PathType Leaf)) {
+    throw "Sketch sumber tidak ditemukan: $Sketch"
+}
+if (-not (Test-Path -LiteralPath (Join-Path $Sketchbook 'libraries') -PathType Container)) {
+    throw "Folder libraries sketchbook tidak ditemukan: $(Join-Path $Sketchbook 'libraries')"
 }
 
-# 2. Auto-detect COM port if not specified
-if (-not $Port) {
-    $devices = Get-CimInstance Win32_PnPEntity | Where-Object { $_.Name -match "CH9102|CH340|CP210|USB-SERIAL|UART" -and $_.Name -match "\(COM\d+\)" }
-    if ($devices) {
-        if ($devices[0].Name -match '\((COM\d+)\)') {
-            $Port = $Matches[1]
-            Write-Host "[OK] Terdeteksi port serial otomatis: $Port ($($devices[0].Name))" -ForegroundColor Green
+try {
+    New-Item -ItemType Directory -Force -Path $StageDir, $BuildDir | Out-Null
+    Copy-Item -LiteralPath $Sketch -Destination $StagedSketch -Force
+
+    if (-not $BuildOnly) {
+        $portDevice = @(Get-PnpDevice -Class Ports -ErrorAction Stop |
+            Where-Object { $_.FriendlyName -match "\($([regex]::Escape($Port))\)" -and $_.Status -eq 'OK' })
+        if ($portDevice.Count -eq 0) {
+            throw "Port $Port tidak ditemukan sebagai perangkat serial berstatus OK. Periksa Device Manager sebelum flash."
+        }
+        if ($portDevice.Count -ne 1) {
+            throw "Port $Port tidak unik di daftar perangkat serial. Upload dibatalkan."
+        }
+        Write-Host "Pastikan ini ESP32 yang benar: $($portDevice[0].FriendlyName)"
+    }
+
+    $CompileOutput = & $Cli compile `
+        --fqbn esp32:esp32:esp32doit-devkit-v1 `
+        --libraries (Join-Path $Sketchbook 'libraries') `
+        --build-path $BuildDir `
+        $StagedSketch 2>&1
+    $CompileExit = $LASTEXITCODE
+    $CompileOutput | ForEach-Object { Write-Host $_ }
+    if ($CompileExit -ne 0) {
+        throw "Arduino compile gagal, exit code $CompileExit. Upload dibatalkan."
+    }
+
+    $BinFile = Join-Path $BuildDir 'artnet_dmx_final.ino.bin'
+    $BootFile = Join-Path $BuildDir 'artnet_dmx_final.ino.bootloader.bin'
+    $PartFile = Join-Path $BuildDir 'artnet_dmx_final.ino.partitions.bin'
+    $BootAppFile = Join-Path $BuildDir 'boot_app0.bin'
+    foreach ($file in @($BinFile, $BootFile, $PartFile, $BootAppFile)) {
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+            throw "Artefak hasil build tidak ditemukan: $file. Upload dibatalkan."
         }
     }
-}
-if (-not $Port) {
-    $ports = [System.IO.Ports.SerialPort]::GetPortNames()
-    if ($ports.Count -eq 1) {
-        $Port = $ports[0]
-        Write-Host "[OK] Menggunakan port tunggal terdeteksi: $Port" -ForegroundColor Green
-    } elseif ($ports.Count -gt 1) {
-        $Port = $ports[0]
-        Write-Host "! Ditemukan banyak port ($($ports -join ', ')). Memilih $Port." -ForegroundColor Yellow
-    } else {
-        Write-Error "Tidak ada ESP32 yang terdeteksi di port serial. Sambungkan kabel USB lalu coba lagi."
+
+    Write-Host "Board       : DOIT ESP32 DEVKIT V1 (esp32:esp32:esp32doit-devkit-v1)"
+    Write-Host "Firmware    : $BinFile"
+    Write-Host "Firmware SHA-256: $((Get-FileHash -LiteralPath $BinFile -Algorithm SHA256).Hash)"
+
+    if ($BuildOnly) {
+        Write-Host 'BUILD ONLY OK: compile dan validasi artefak lulus. Tidak ada upload.'
+        return
     }
+
+    $Esptool = Get-ChildItem -LiteralPath (Join-Path $Esp32Tools 'esptool_py') -Directory -ErrorAction Stop |
+        ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -File -Filter 'esptool.exe' } |
+        Sort-Object { [version]$_.Directory.Name } -Descending |
+        Select-Object -First 1 -ExpandProperty FullName
+    if (-not $Esptool) {
+        throw "esptool.exe tidak ditemukan di $Esp32Tools"
+    }
+
+    Write-Host "Serial port : $Port ($($portDevice[0].FriendlyName))"
+    Write-Host 'Mulai upload firmware ke perangkat yang dipilih.'
+
+    & $Esptool `
+        --chip esp32 `
+        --port $Port `
+        --baud $Baud `
+        --before default_reset `
+        --after hard_reset `
+        write-flash -z `
+        --flash-mode dio `
+        --flash-freq 80m `
+        --flash-size 4MB `
+        0x1000 $BootFile `
+        0x8000 $PartFile `
+        0xe000 $BootAppFile `
+        0x10000 $BinFile
+    if ($LASTEXITCODE -ne 0) {
+        throw "Upload gagal, esptool exit code $LASTEXITCODE."
+    }
+    Write-Host 'Upload selesai tanpa error dari esptool.'
 }
-
-# 3. Verify binaries exist
-if (-not (Test-Path $BinFile) -or -not (Test-Path $BootFile) -or -not (Test-Path $PartFile)) {
-    Write-Host "Biner belum tersedia di folder build/, mengompilasi dari sumber..." -ForegroundColor Cyan
-    $cli = "C:\Program Files\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe"
-    $tempDir = Join-Path $env:TEMP "arduino_build_test\artnet_dmx_final"
-    New-Item -ItemType Directory -Force $tempDir | Out-Null
-    Copy-Item (Join-Path $RepoRoot "firmware\artnet_dmx_final.ino") "$tempDir\artnet_dmx_final.ino" -Force
-    & $cli compile --fqbn esp32:esp32:esp32doit-devkit-v1 "$tempDir\artnet_dmx_final.ino"
-    $sketchBuild = Get-ChildItem "C:\Users\andre\AppData\Local\arduino\sketches" -Directory | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-    New-Item -ItemType Directory -Force $BuildDir | Out-Null
-    Copy-Item "$($sketchBuild.FullName)\*.bin" $BuildDir -Force
-}
-
-Write-Host "============================================================" -ForegroundColor Cyan
-Write-Host "ZZLIGHT ESP32 Flasher - v5.2.0 Hardened Production Master" -ForegroundColor Cyan
-Write-Host "============================================================" -ForegroundColor Cyan
-Write-Host "Target Port : $Port" -ForegroundColor White
-Write-Host "Baud Rate   : $Baud" -ForegroundColor White
-Write-Host "Firmware    : $BinFile" -ForegroundColor White
-Write-Host "------------------------------------------------------------" -ForegroundColor Gray
-
-# 4. Execute esptool flash
-& $esptool `
-    --chip esp32 `
-    --port $Port `
-    --baud $Baud `
-    --before default_reset `
-    --after hard_reset `
-    write_flash -z `
-    --flash_mode dio `
-    --flash_freq 80m `
-    --flash_size 4MB `
-    0x1000 $BootFile `
-    0x8000 $PartFile `
-    0xe000 $BootAppFile `
-    0x10000 $BinFile
-
-if ($LASTEXITCODE -eq 0) {
-    Write-Host "------------------------------------------------------------" -ForegroundColor Gray
-    Write-Host "[OK] FLASHING SELESAI & BERHASIL 100%!" -ForegroundColor Green
-    Write-Host "ESP32 telah di-hard-reset dan kini menjalankan firmware v5.2.0." -ForegroundColor Green
-    Write-Host "Layar LCD 16x2 akan menampilkan 'ZZLIGHT PROJECT' lalu 'ARTNET-DMX'." -ForegroundColor Green
-} else {
-    Write-Error "Flashing gagal dengan exit code $LASTEXITCODE."
+finally {
+    if (Test-Path -LiteralPath $WorkDir) {
+        $resolvedWork = (Resolve-Path -LiteralPath $WorkDir).Path
+        $resolvedRoot = (Resolve-Path -LiteralPath $WorkRoot).Path
+        if ($resolvedWork.StartsWith($resolvedRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+            Remove-Item -LiteralPath $WorkDir -Recurse -Force
+        }
+    }
 }

@@ -1,8 +1,8 @@
 # ECOSYSTEM.md | esp32-artnet-dmx
 
-Modul hardware Art-Net ke DMX512. ESP32 DevKit V1, MAX485, LCD 16x2 I2C. Firmware `v5.2.0`.
+Modul hardware Art-Net ke DMX512. ESP32 DevKit V1, MAX485, LCD 16x2 I2C. Source firmware aktif berbentuk txt, yaitu `firmware/artnet_dmx_v6.txt` (korektif v5.2.1). Repo ini tidak menyimpan sketch `.ino`; untuk Arduino IDE, isi txt disalin menjadi sketch lewat `tools/sync_to_arduino_ide.ps1` atau copy-paste manual dari editor teks.
 
-Dokumen ini adalah kontrak lintas repo. Setiap angka dan hash di sini diambil dari berkas aktual pada 2 Desember 2026.
+Dokumen ini adalah kontrak lintas repo. Ukuran dan hash diperbarui setelah setiap rilis dari berkas aktual.
 
 ---
 
@@ -14,25 +14,23 @@ Dokumen ini adalah kontrak lintas repo. Setiap angka dan hash di sini diambil da
 | zzluxora-thesis | Salinan firmware untuk naskah | `D:\ANDREAS\PERSONAL\zzluxora-thesis\artnet_projects` | [github](https://github.com/zzdevxx/zzluxora-thesis) |
 | zzluxora | Penerima output Art-Net UDP 6454 | `D:\ANDREAS\PERSONAL\zzluxora` | [github](https://github.com/zzdevxx/zzluxora) |
 
-Arah ketergantungan: **keluar**. Berkas di `firmware/` adalah sumber. `zzluxora-thesis/artnet_projects/` adalah salinan cermin yang wajib identik byte per byte.
+Arah ketergantungan: **satu arah** dari `esp32-artnet-dmx/firmware/` ke `zzluxora-thesis/artnet_projects/`. Source aktif adalah txt revisi terbaru (`artnet_dmx_v6.txt` saat ini); txt versi lebih lama adalah arsip snapshot dan tidak diubah. Hanya file `artnet_dmx_*` yang dipasangkan ke cermin; tes/helper lokal tidak disalin.
 
 Peta ekosistem lengkap: [../zzluxora/ECOSYSTEM.md](../zzluxora/ECOSYSTEM.md)
 
 ---
 
-## 2. Berkas firmware
+## 2. Berkas firmware dan snapshot
 
-| Berkas | Ukuran | SHA-256 |
+Txt revisi terbaru adalah satu-satunya source kerja. Untuk build, isi txt disalin menjadi sketch `.ino` di folder staging atau sketchbook (Arduino IDE tidak mengedit source txt langsung). Rilis v6 di folder ini merupakan corrective **v5.2.1** yang menjadi source aktif, bukan implementasi roadmap fitur v6.0. Revisi berikutnya dibuat sebagai `artnet_dmx_v7.txt` baru; txt lama tidak ditulis ulang.
+
+Setiap file dengan prefix `artnet_dmx_` dipasangkan ke `zzluxora-thesis/artnet_projects/` dengan nama sama. File helper/test lokal tanpa prefix `artnet_dmx_` hanya berada di repo sumber.
+
+| File rilis aktif | Ukuran byte | SHA-256 |
 |:---|---:|:---|
-| `artnet_dmx_final.ino` | 38.809 | `817C30A3EF651D6D19D6709F188F0A64BFB90EA025F8427E5D5385E1E4D802AB` |
-| `artnet_dmx_prompt.txt` | 9.461 | `E76B96C4CE77BE903925BAE565AD7FB72CBB3EE05381233FE1C52A84CF0A4E21` |
-| `artnet_dmx_v1.txt` | 2.920 | `CDE444A000B1B81C743A3B1B7BFD7CF95B76C6CA6824B34D0482787FE4CE0E32` |
-| `artnet_dmx_v2.txt` | 20.029 | `53287525DA328AEC1D5DF51B6FE9BC20BBDED659E9F8A5194FD660DE1DF38CF8` |
-| `artnet_dmx_v3.txt` | 23.687 | `F2D1D73D32C683616268AB7F3AD89BAADB6A53E5DCED7BA0EFE97A7CE1873EA8` |
-| `artnet_dmx_v4.txt` | 23.397 | `9E6040713317D60574586A8B7A21435B02A06B623D5C09F43991309447EE31AB` |
-| `artnet_dmx_v5.txt` | 38.809 | `817C30A3EF651D6D19D6709F188F0A64BFB90EA025F8427E5D5385E1E4D802AB` |
+| `artnet_dmx_v6.txt` | 39.251 | `6F89F7E701206744FAB622E77622C12F1B462F0BF39402C0D98D5A89959D0471` |
 
-`artnet_dmx_final.ino` dan `artnet_dmx_v5.txt` identik. Itu memang disengaja: `v5` adalah label rilis, `final` adalah berkas kerja.
+SHA-256 tujuh pasangan txt firmware sudah dicocokkan setelah salin.
 
 ### Arti tiap versi
 
@@ -67,9 +65,9 @@ Peta ekosistem lengkap: [../zzluxora/ECOSYSTEM.md](../zzluxora/ECOSYSTEM.md)
 
 ---
 
-## 4. Kemampuan firmware v5.2.0
+## 4. Firmware v5.2.1 corrective snapshot
 
-Dari header `artnet_dmx_final.ino`:
+Dari source txt aktif `artnet_dmx_v6.txt`:
 
 1. Kepatuhan Art-Net 4, Port-Address 15-bit, ProtVer minimal 14.
 2. ArtPoll dan ArtPollReply untuk penemuan node oleh QLC+, grandMA, Resolume.
@@ -89,34 +87,36 @@ Dari header `artnet_dmx_final.ino`:
 
 ## 5. Aturan sinkronisasi
 
-1. Berkas apa pun di `firmware/` yang diubah wajib disalin ke `zzluxora-thesis/artnet_projects/` dengan nama yang sama.
-2. Jangan mengubah isi salinan secara terpisah. Perbaiki sumber, lalu salin.
-3. `verify_ecosystem.py` di `zzluxora/tools/` memeriksa paritas ini. Jalankan setelah perubahan.
-4. Cara memeriksa paritas tanpa Python:
+1. Hanya file `artnet_dmx_*` yang dipasangkan ke `zzluxora-thesis/artnet_projects/`; helper dan tes bernama lain tinggal di repo sumber.
+2. Jangan mengubah mirror secara terpisah. Perbarui sumber, lalu salin pasangan satu arah.
+3. `zzluxora/tools/verify_ecosystem.py` memeriksa pasangan secara dinamis, termasuk file baru dan file ekstra. Jalankan setelah sinkronisasi.
+4. Cara memeriksa pasangan berkas:
 
 ```powershell
 $fw='D:\ANDREAS\PERSONAL\esp32-artnet-dmx\firmware'
 $th='D:\ANDREAS\PERSONAL\zzluxora-thesis\artnet_projects'
-Get-ChildItem $fw -File | ForEach-Object {
+Get-ChildItem $fw -File -Filter 'artnet_dmx_*' | ForEach-Object {
   $b = Join-Path $th $_.Name
-  $same = (Test-Path $b) -and ((Get-FileHash $_.FullName).Hash -eq (Get-FileHash $b).Hash)
+  $same = (Test-Path $b) -and ((Get-FileHash $_.FullName -Algorithm SHA256).Hash -eq (Get-FileHash $b -Algorithm SHA256).Hash)
   "{0} -> {1}" -f $_.Name, $(if ($same) {'MATCH'} else {'DRIFT'})
 }
 ```
 
-5. Perubahan firmware yang mengubah versi wajib memperbarui `REVIEW.md`, `CHANGELOG.md`, dan angka versi di naskah skripsi.
+5. Perubahan versi wajib memperbarui `REVIEW.md`, `CHANGELOG.md`, file `artnet_dmx_vN.txt`, dan versi firmware yang dicatat skripsi berdasarkan bukti terverifikasi.
 
 ---
 
-## 6. Status verifikasi terakhir
+## 6. Status verifikasi rilis korektif
 
 | Pemeriksaan | Hasil |
 |:---|:---|
-| Tujuh berkas firmware vs `zzluxora-thesis/artnet_projects` | semua MATCH |
-| Versi firmware | `v5.2.0` |
+| Versi software firmware | `v5.2.1` |
+| Snapshot arsip terbaru | `artnet_dmx_v6.txt` |
+| Arduino CLI compile | lulus pada ESP32 core 3.3.12 dengan library `LiquidCrystal_I2C` 2.0.0 (`architectures=all`) terpasang di sketchbook; sketchbook sketch dibuka bersih di Arduino IDE 2.3.11 dan board DOIT ESP32 DEVKIT V1 terpilih |
+| Uji firmware fisik / PAR | belum dijalankan |
+| Pasangan firmware `artnet_dmx_*` | 7/7 hash MATCH dengan mirror |
 | Branch | `main`, upstream `github/main` |
 | Remote | `origin`, `codeberg`, `github` |
-| Commit terakhir | `f67041f` 30 Nov 2026 |
 
 ---
 

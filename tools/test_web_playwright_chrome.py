@@ -19,7 +19,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-INO_PATH = REPO_ROOT / "firmware" / "artnet_dmx_final.ino"
+INO_PATH = REPO_ROOT / "firmware" / "artnet_dmx_v6.txt"
 OUTPUT_DIR = Path("D:/ANDREAS/out/playwright_screens")
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 

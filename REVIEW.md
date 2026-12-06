@@ -2,7 +2,7 @@
 **Proyek:** Modul Hardware Wireless Art-Net Node (ZZLIGHT PROJECT)  
 **Pengembang:** Andreas Restuawanta Christwara (NIM: 5312422036)  
 **Program Studi:** Teknik Komputer, Universitas Negeri Semarang (UNNES)  
-**Status Evaluasi:** Production-Ready / Grade A (Layak Uji & Skripsi)  
+**Status Evaluasi:** Build terverifikasi; uji perangkat fisik dan PAR belum diverifikasi pada rilis v5.2.1
 **Dokumen Terkait:** [PRD.md](PRD.md) | [README.md](README.md) | [CHANGELOG.md](CHANGELOG.md) | [REPORT.pdf](docs/REPORT.pdf)
 
 ---
@@ -14,16 +14,16 @@
 | **[`PRD.md`](PRD.md)** | Dokumen PRD (11.3 KB) | Dokumen spesifikasi teknis resmi, kontrak antarmuka hardware/software, dan kriteria penerimaan. |
 | **[`README.md`](README.md)** | Panduan (18.5 KB) | Tutorial komprehensif 8 bab dengan indeks gambar terstruktur dan panduan pengoperasian. |
 | **[`docs/REPORT.pdf`](docs/REPORT.pdf)** | Laporan PDF (19.4 MB) | Laporan penelitian akademik formal UNNES dengan 58 visual, running header-footer, dan evaluasi performa. |
-| **[`CHANGELOG.md`](CHANGELOG.md)** | Log Riwayat (14.5 KB) | Catatan evolusi arsitektur firmware dari PoC v1.0 hingga rilis stabil Hardened Production Master v5.2.0. |
+| **[`CHANGELOG.md`](CHANGELOG.md)** | Log Riwayat | Catatan evolusi firmware hingga corrective build v5.2.1. |
 | **[`images/RESULT.png`](images/RESULT.png)** | Banner 16:9 (963.4 KB) | Banner live setup (Acer Swift 3, Box X4 presisi, dan 4 PAR LED ungu, merah, oranye, hijau). |
 | **[`images/`](images/)** | Katalog (22 Gambar) | 22 berkas gambar alat dan bahan berlatar belakang putih bersih murni (`#FFFFFF`). |
 | **[`schematics/`](schematics/)** | Diagram (5 Berkas) | Diagram blok sistem, skematik wiring, timing DMX512-A, arsitektur FreeRTOS, dan flowchart LCD (300 DPI). |
 | **[`docs/`](docs/)** | Galeri Foto (30 Foto) | Dokumentasi visual asli tahapan fabrikasi komponen, pelubangan box X4, penyolderan, dan uji coba fixture. |
-| **[`firmware/artnet_dmx_final.ino`](firmware/artnet_dmx_final.ino)** | Kode Produksi (37.9 KB) | Source code firmware utama (Dual-Core FreeRTOS SMP, Lock-Free Triple Buffering, Captive Portal, LCD 16x2) - v5.2.0 Hardened Production Master. |
+| **[`firmware/artnet_dmx_v6.txt`](firmware/artnet_dmx_v6.txt)** | Source txt aktif | Source kanonis rilis korektif v5.2.1 dalam bentuk txt (repo tidak menyimpan `.ino`; isi txt disalin menjadi sketch Arduino IDE saat flash manual). |
 
 ---
 
-## 2. Evaluasi Komparatif Firmware (v1.0 s/d Hardened Master v5.2.0)
+## 2. Evaluasi Komparatif Firmware (riwayat sampai v5.2.0)
 
 | Parameter Arsitektur | Firmware v1.0 (PoC) | Firmware v2.0 | Firmware v3.0 | Firmware Final (v5.2.0) | Evaluasi Teknik |
 |:---|:---:|:---:|:---:|:---:|:---|
@@ -74,4 +74,4 @@ Evaluasi komparatif di atas merujuk pada **analisis desain & kode**. Angka perfo
 
 ## 5. Kesimpulan Review & Status Kelaikan
 
-Berdasarkan hasil pengujian teknis laboratorium, analisis integritas sinyal berbasis perhitungan teori & software-in-the-loop, pengujian fungsionalitas Captive Portal lintas platform, dan keandalan proteksi blackout 10 detik, modul hardware **ESP32 Art-Net to DMX512 Converter (ZZLIGHT PROJECT)** dinyatakan **LULUS UJI DENGAN PREDIKAT PRODUCTION-READY (GRADE A)** dan siap diajukan untuk sidang skripsi maupun penerapan nyata di panggung. Verifikasi osiloskop/logic analyzer untuk jitter DMX fisik dijadwalkan pada pengujian lapangan FASE 6 di Gereja GIA Deliksari.
+Dokumen ini mencatat evaluasi desain dan hasil pengujian historis yang dirujuk pada laporan proyek; sesi rilis v5.2.1 ini hanya memverifikasi kompilasi firmware, bukan operasi perangkat. Firmware belum dinyatakan lulus uji lapangan atau siap mengendalikan PAR dari hasil sesi ini. Verifikasi LCD, Wi-Fi, DMX fisik, sinyal break/MAB, dan respons fixture masih memerlukan board, transceiver, instrumen ukur, serta fixture aktual.

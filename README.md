@@ -150,7 +150,7 @@ The complete step-by-step physical build process (with 30 photos in [`docs/`](do
 
 ## Firmware & Dual-Core Architecture
 
-The production firmware [`firmware/artnet_dmx_final.ino`](firmware/artnet_dmx_final.ino) is optimized for zero-latency stage performance:
+The production firmware source [`firmware/artnet_dmx_v6.txt`](firmware/artnet_dmx_v6.txt) is optimized for low-latency stage performance:
 
 ```cpp
 // Dedicated DMX512 transmission task pinned to Core 0 (hard real-time loop)
@@ -215,12 +215,11 @@ void DMXCoreTask(void *pvParameters) {
 
 ### Metode 1: 1-Click Flash Otomatis (Rekomendasi Cepat)
 1. Hubungkan ESP32 DevKit V1 ke laptop menggunakan kabel data Micro-USB.
-2. Jalankan skrip flasher otomatis via PowerShell atau klik ganda `flash.bat`:
+2. Pastikan Device Manager menunjukkan port USB-serial board ESP32 yang benar. Jalankan flasher dengan port yang sudah Anda verifikasi:
    ```powershell
-   cd D:\ANDREAS\PERSONAL\esp32-artnet-dmx
-   .\tools\flash.bat
+   .\tools\flash.bat -Port COMx
    ```
-   *Skrip otomatis mendeteksi port COM, memverifikasi biner terkompilasi di `build/`, dan melakukan flashing berkecepatan 921.600 baud via `esptool` dalam <10 detik.*
+   Ganti `COMx` dengan port ESP32 yang Anda pastikan sendiri di Device Manager. Skrip membangun source txt aktif (`firmware/artnet_dmx_v6.txt`, disalin menjadi sketch di folder staging) di direktori build terisolasi, memeriksa artefak, lalu berhenti jika port tidak terdaftar. Skrip tidak memilih port secara otomatis.
 
 ### Metode 2: Kompilasi Manual via Arduino IDE 2.x
 1. Install **[Arduino IDE 2.x](https://www.arduino.cc/en/software)**.
@@ -229,9 +228,13 @@ void DMXCoreTask(void *pvParameters) {
    https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
    ```
 3. Install package **`esp32 by Espressif Systems`** via Boards Manager.
-4. Install library **`LiquidCrystal_I2C by Frank de Brabander`** via Library Manager.
-5. Sambungkan ESP32 ke PC, pilih board **`DOIT ESP32 DEVKIT V1`** dan port COM terkait (misal `COM10`).
-6. Buka [`firmware/artnet_dmx_final.ino`](firmware/artnet_dmx_final.ino) dan klik **Upload**.
+4. Install library **`LiquidCrystal_I2C` versi 2.0.0** (garis bawah, tanpa spasi; maintainer Martin Kubovcik, `architectures=all`) via Library Manager. Jangan install `LiquidCrystal I2C` 1.1.2 dengan spasi pada nama: metadata library itu hanya `avr` sehingga Arduino IDE menandainya tidak kompatibel dengan board ESP32.
+5. Salin sketch kanonis ke sketchbook Arduino IDE dengan nama folder yang sama dengan nama sketch, lalu buka salinan itu di IDE:
+   ```powershell
+   .\tools\sync_to_arduino_ide.ps1
+   ```
+   Skrip menyalin source txt aktif ke `Documents\Arduino\artnet_dmx_final\artnet_dmx_final.ino` (di mesin ini di bawah `OneDrive\Documents\Arduino`) dan berhenti jika salinan sketchbook berbeda dari repo, kecuali dijalankan dengan `-Force`. Cara manual tanpa script juga bisa: buka `firmware/artnet_dmx_v6.txt` di editor teks seperti Notepad++, salin semua, lalu tempel semua ke sketch baru di Arduino IDE. Repo tidak menyimpan berkas `.ino`; jangan mengedit salinan sketchbook sebagai sumber.
+6. Sambungkan ESP32 ke PC, pilih board **`DOIT ESP32 DEVKIT V1`** dan port COM USB-serial board tersebut (bukan port Bluetooth). Berkas `artnet_dmx_vN.txt` adalah arsip snapshot dan tidak dibuka/dibuild langsung oleh Arduino IDE.
 
 ---
 
@@ -240,7 +243,7 @@ void DMXCoreTask(void *pvParameters) {
 1. Power on the module.
 2. On your phone or laptop, connect to the WiFi network: **`ARTNET-DMX`**.
 3. A web configuration portal will automatically open (or navigate to `http://192.168.4.1`).
-4. Click **Scan WiFi**, pick your stage WiFi router, and type its password. The node listens on **Art-Net Universe 0 (SubUni 0) only**; the Net field is ignored.
+4. Click **Scan WiFi**, pick your stage WiFi router, and type its password. The node listens on **Art-Net Net 0, Sub-Net 0, Universe 0 only** (Port-Address `0x0000`).
 5. Click **Save & Connect**. The node will reboot and join your stage network. The LCD will display its newly assigned IP address!
 
 ---
@@ -271,7 +274,7 @@ The node accepts standard **Art-Net 4 DMX packets (OpCode `0x5000`) on UDP Port 
 
 ## Roadmap v6.0 (Community Edition) & Invitation to Fork
 
-> **Project Status:** This project is officially finalized and stable at **v5.2.0 (Hardened Production Master)**. It is thoroughly verified and ready for flashing to ESP32 DevKit V1 and driving physical stage PAR LED fixtures. For future community improvements, you are warmly invited to fork, experiment, and contribute! (*Silakan dikembangkan sesuka hati!*)
+> **Firmware Status:** Corrective release v5.2.1 lives in the active txt source `firmware/artnet_dmx_v6.txt` (the repo holds no `.ino` file; its contents are copied into an Arduino IDE sketch for flashing). Compilation passed on the installed ESP32 core 3.3.12; physical upload, LCD runtime, and PAR output still require hardware verification.
 
 Recommended features for v6:
 1. **sACN (ANSI E1.31) Protocol Support** alongside Art-Net 4.

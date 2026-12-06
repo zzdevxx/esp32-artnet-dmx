@@ -15,15 +15,22 @@ def sha256_bytes(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def check_pair(dir_a: Path, dir_b: Path, label: str) -> list[str]:
+def check_pair(dir_a: Path, dir_b: Path, label: str, prefix: str | None = None) -> list[str]:
     errs: list[str] = []
     if not dir_a.is_dir():
         return [f"{label}: missing source dir {dir_a}"]
     if not dir_b.is_dir():
         print(f"[SKIP] {label}: sibling repo dir not present ({dir_b})")
         return []
-    files_a = {p.name: p for p in sorted(dir_a.iterdir()) if p.is_file()}
-    files_b = {p.name: p for p in sorted(dir_b.iterdir()) if p.is_file()}
+    def _selected(d: Path) -> dict[str, Path]:
+        return {
+            p.name: p
+            for p in sorted(d.iterdir())
+            if p.is_file() and (prefix is None or p.name.startswith(prefix))
+        }
+
+    files_a = _selected(dir_a)
+    files_b = _selected(dir_b)
     for name in sorted(set(files_a) | set(files_b)):
         if name not in files_a:
             errs.append(f"{label}: {name} missing in {dir_a}")
@@ -40,16 +47,20 @@ def check_pair(dir_a: Path, dir_b: Path, label: str) -> list[str]:
 
 def main() -> int:
     errors: list[str] = []
-    ino = ROOT / "firmware" / "artnet_dmx_final.ino"
-    v5 = ROOT / "firmware" / "artnet_dmx_v5.txt"
-    if not ino.is_file() or not v5.is_file():
-        errors.append("Missing artnet_dmx_final.ino or artnet_dmx_v5.txt")
-    elif sha256_bytes(ino) != sha256_bytes(v5):
-        errors.append("artnet_dmx_final.ino does not match artnet_dmx_v5.txt")
+    firmware_dir = ROOT / "firmware"
+    txt_sources = sorted(firmware_dir.glob("artnet_dmx_v*.txt")) if firmware_dir.is_dir() else []
+    ino_files = sorted(firmware_dir.glob("*.ino")) if firmware_dir.is_dir() else []
+    if ino_files:
+        errors.append(f"firmware/ must hold txt sources only, found: {[p.name for p in ino_files]}")
+    if not txt_sources:
+        errors.append("Missing firmware/artnet_dmx_v*.txt source")
     else:
-        print(f"[OK] local final.ino == v5.txt ({sha256_bytes(ino)[:16]}...)")
+        latest = txt_sources[-1]
+        print(f"[OK] txt-only firmware source, latest revision: {latest.name} ({sha256_bytes(latest)[:16]}...)")
 
-    errors.extend(check_pair(ROOT / "firmware", THESIS_ROOT / "artnet_projects", "firmware"))
+    errors.extend(
+        check_pair(ROOT / "firmware", THESIS_ROOT / "artnet_projects", "firmware", prefix="artnet_dmx_")
+    )
     errors.extend(check_pair(ROOT / "schematics", THESIS_ROOT / "image_references" / "hardware_schematics_hd", "schematics"))
 
     if errors:

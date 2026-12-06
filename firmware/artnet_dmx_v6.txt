@@ -1,24 +1,28 @@
 /*
- * ZZLIGHT PROJECT - ARTNET TO DMX MODULE (v5.2.0 Hardened Production Master)
+ * ZZLIGHT PROJECT - ARTNET TO DMX MODULE (v5.2.1 Corrective Release)
  * Hardware : ESP32 DevKit V1, MAX485 Transceiver, LCD 16x2 I2C (PCF8574)
- * Framework: Arduino ESP32 Core v2.x / v3.x / FreeRTOS Dual-Core SMP
+ * Framework: Arduino ESP32 Core v3.x / FreeRTOS Dual-Core SMP
  *
- * Professional Stage Hardening:
- *  1. Full Art-Net 4 Spec Compliance: 15-bit Port-Address (Net 0..127 + SubUni 0..255),
- *     ProtVer >= 14, even length bounds check, sequence reset resilience.
- *  2. Full ArtPoll & ArtPollReply (OpCode 0x2000 / 0x2100) Node Discovery Engine
- *     with strictly verified byte offsets (auto-detected by QLC+, grandMA, Resolume).
- *  3. Lock-Free Triple Buffering (Atomic Pointer Exchange) - 100% Free of Frame Tearing.
- *  4. UDP Socket Queue Drain Loop - Zero Packet Starvation under Heavy 2.4 GHz Traffic.
- *  5. Wi-Fi Modem Sleep Disabled (WiFi.setSleep(false)) - Ultra-Low Stable Latency (<3ms).
- *  6. I2C Bus Armor (Wire.setTimeOut(25)) - Prevents Wire Bus Freeze from Vibration/Noise.
- *  7. RF Live Show Protection: WiFi scan blocked in RUN mode to prevent RF channel-hopping blackout.
- *  8. Permanent Background Auto-Reconnect Saga - Eliminates AP Mode Lockout.
- *  9. Non-Blocking Display State Machine - Zero Blocking Delays on Networking Core 1.
- * 10. Web Security Hardening: XSS Protection via textContent, Form Validation, JSON Escaping.
- * 11. Single-Pass Web Route Registration: Eliminates route shadowing on reconnect.
- * 12. FreeRTOS Watchdog Feeder: Guaranteed vTaskDelay(1) prevents TWDT starvation on Core 0.
- * 13. High-Integrity UI: Tabular numerals (tabular-nums) and 5-state interactive button contract.
+ * Stage hardening:
+ *  1. Art-Net 4 header validation: 15-bit Port-Address (Net 0..127 + SubUni 0..255),
+ *     ProtVer >= 14, even length (2..512) and received-payload bounds checks.
+ *     Oversized UDP datagrams are drained and dropped whole, never parsed in pieces.
+ *  2. ArtPoll & ArtPollReply (OpCode 0x2000 / 0x2100) node discovery per Art-Net 4 offsets.
+ *  3. Triple buffering with a short spinlock around pointer swaps: the Core 1 writer
+ *     never writes the buffer Core 0 is transmitting.
+ *  4. UDP receive loop drains the socket queue each iteration.
+ *  5. Wi-Fi modem sleep disabled (WiFi.setSleep(false)).
+ *  6. I2C timeout (Wire.setTimeOut(25)) so a missing LCD cannot hang Wire forever.
+ *  7. Wi-Fi scan blocked in RUN mode (scan causes channel hopping).
+ *  8. Background STA reconnect from AP mode; AP retained while reconnect retries.
+ *  9. LCD state machine driven from loop() without delay() in the display path.
+ * 10. Web UI: SSID inserted via textContent, form length validation, JSON escaping.
+ * 11. Web routes registered once in setup().
+ * 12. DMX task yields every frame (vTaskDelay) so the Core 0 watchdog is fed.
+ * 13. Web UI uses tabular numerals and defines default/hover/focus-visible/active/disabled states.
+ *
+ * Performance figures in older revisions (frame rate, latency, jitter) are nominal
+ * design targets. They are not measured on hardware in this revision.
  */
 
 #include <WiFi.h>
@@ -31,6 +35,8 @@
 #include <ESPmDNS.h>
 #include <esp_timer.h>
 #include <string.h>
+#include <stdint.h>
+#include <stddef.h>
 
 // Hardware pin configuration
 #define DMX_TX_PIN 17
@@ -44,6 +50,10 @@
 #define ARTNET_OP_DMX         0x5000
 #define ARTNET_PROT_VER       14
 #define ARTNET_HEADER_TAG     "Art-Net"
+
+static bool validateArtDmxLength(uint16_t length, size_t availablePayload) {
+  return length >= 2 && length <= 512 && length <= availablePayload && (length % 2) == 0;
+}
 
 // 15-bit Port-Address: (Net << 8) | SubUni
 // Net: 0 (0..127), Sub-Net: 0 (0..15), Universe: 0 (0..15) -> Total = 0x0000
@@ -467,7 +477,9 @@ void loop() {
 
       uint8_t packetBuffer[576];
       int bytesRead = Udp.read(packetBuffer, sizeof(packetBuffer));
-      if (bytesRead < 10) continue;
+      bool packetTruncated = Udp.available() > 0;
+      while (Udp.available()) Udp.read();
+      if (packetTruncated || bytesRead < 10) continue;
 
       // 1. Verify Art-Net identifier header
       if (memcmp(packetBuffer, ARTNET_HEADER_TAG, 8) != 0) {
@@ -501,12 +513,13 @@ void loop() {
 
         // Ekstraksi Data Length (Big-Endian: Byte 16 MSB, Byte 17 LSB)
         uint16_t length = ((uint16_t)packetBuffer[16] << 8) | packetBuffer[17];
-        int availablePayload = bytesRead - 18;
+        int availablePayload = packetSize - 18;
+        if (availablePayload < 0) continue; // packetSize < 18 tidak dapat membawa payload
 
         // Validasi Ketat Spesifikasi Art-Net:
         // - Panjang dalam rentang 2 .. 512
         // - Declared length tidak boleh melebihi byte fisik yang diterima
-        if ((length < 2) || (length > 512) || (length > availablePayload)) {
+        if (!validateArtDmxLength(length, (size_t)availablePayload)) {
           continue; // Drop malformed / truncated packet
         }
 
@@ -621,7 +634,7 @@ void sendArtPollReply(IPAddress remoteIP, uint16_t remotePort) {
   reply[14] = (uint8_t)(ARTNET_PORT & 0xFF);
   reply[15] = (uint8_t)(ARTNET_PORT >> 8);
 
-  // 3. VersInfo (Firmware v5.2) & Port-Address Switch
+  // 3. Art-Net VersInfo major/minor and Port-Address Switch
   reply[16] = 0x05;
   reply[17] = 0x02;
   reply[18] = (uint8_t)((TARGET_PORT_ADDRESS >> 8) & 0x7F); // NetSwitch
