@@ -1,34 +1,43 @@
 # Changelog & Development Roadmap - ESP32 Art-Net to DMX512 Node (ZZLIGHT)
 
-Dokumentasi komprehensif riwayat perancangan, evolusi kode firmware (v1.0 s/d v5.2.0 Hardened Production Master), aset visual panggung terindeks, serta pesan hangat bagi komunitas maker, pengembang, dan kontributor (*forks & pull requests*).
+Dokumentasi komprehensif riwayat perancangan, evolusi kode firmware (v1 sampai v6), aset visual panggung terindeks, serta pesan hangat bagi komunitas maker, pengembang, dan kontributor (*forks & pull requests*).
 
-Format pencatatan mengikuti standar industri [*Keep a Changelog*](https://keepachangelog.com/id/1.0.0/) dan penomoran versi semantik [*Semantic Versioning (SemVer)*](https://semver.org/).
+Struktur pencatatan mengikuti standar [*Keep a Changelog*](https://keepachangelog.com/id/1.0.0/). Penomoran versi source memakai satu sistem yang tegas: ID versi adalah nomor berkas txt/source di folder `firmware/` (v1 sampai v6). Rekap perubahan per berkas v1 sampai v6, termasuk matriks library per versi dan catatan upgrade untuk pembangun prototipe, ada di [`firmware/CHANGELOG.md`](firmware/CHANGELOG.md).
 
-> **Status Versi Saat Ini:** Firmware kerja berada pada rilis korektif **v5.2.1** dengan source txt aktif `firmware/artnet_dmx_v6.txt`. Repo tidak menyimpan berkas `.ino`; isi txt disalin menjadi sketch Arduino IDE saat flash manual. Build Arduino berhasil pada ESP32 core 3.3.12; uji upload dan PAR fisik belum dilakukan pada rilis ini.
+> **Status Versi Saat Ini:** Firmware kerja berada pada **versi v6** dengan source txt aktif `firmware/artnet_dmx_v6.txt`. Repo tidak menyimpan berkas `.ino`; isi txt disalin menjadi sketch Arduino IDE saat flash manual. Build Arduino berhasil pada ESP32 core 3.3.12; uji upload dan PAR fisik belum dilakukan pada rilis ini.
 
-> **Koreksi klaim historis (dicatat, entri lama tidak diubah):** Klaim **44.1 Hz / zero-jitter $<0.05\,\mu\text{s}$** pada entri v4.0.0 di bawah **tidak didukung firmware**. Firmware v5.2.0 memakai periode `DMX_PERIOD_US = 23220` (**43.07 Hz nominal**) dengan penjadwalan terabsorpsi `esp_timer`; jitter per-frame dibatasi tick FreeRTOS 1 ms dan belum diukur dengan osiloskop. Lisensi repo ini adalah **Apache-2.0**, bukan MIT.
+> **Koreksi klaim historis (dicatat, entri lama tidak diubah):** Klaim **44.1 Hz / zero-jitter $<0.05\,\mu\text{s}$** pada entri v4.0.0 di bawah **tidak didukung firmware**. Firmware v5 memakai periode `DMX_PERIOD_US = 23220` (**43.07 Hz nominal**) dengan penjadwalan terabsorpsi `esp_timer`; jitter per-frame dibatasi tick FreeRTOS 1 ms dan belum diukur dengan osiloskop. Lisensi repo ini adalah **Apache-2.0**, bukan MIT.
 
 ---
 
-## [v5.2.1] - Corrective Build and ArtDmx Validation
+## [v6] - ArtDmx Validation, Txt-Only Source, and Public Revision Record
+
+### Added
+- `firmware/CHANGELOG.md` with source-by-source v1 through v6 history, dependency and compatibility matrix, known limitations, and upgrade guidance for public prototype builders.
+- A single version identity across source files: `artnet_dmx_v1.txt` is v1 through `artnet_dmx_v6.txt` is v6. Version banners and v5/v6 header titles use those exact IDs.
+- The initial design prompt at `zzluxora-thesis/notes/artnet_prompt.txt`, outside both firmware folders.
 
 ### Fixed
-- Reject ArtDmx payload lengths that are odd, outside 2..512, or longer than the received payload.
+- Reject ArtDmx payload lengths that are odd, outside 2..512, or longer than the received payload. The 2..512 even-length rule is the Art-Net 4 packet constraint.
 - Drain unread bytes from oversized UDP datagrams and drop the truncated datagram so the receive loop can continue to subsequent packets.
-- Rework the Windows flasher to compile the canonical `.ino` into an isolated build directory, use only artifacts from that build, and require an explicit COM port. It refuses to upload if the port is not a present PnP device or compilation/artifact validation fails.
+- Rework the Windows flasher to compile the active txt source staged as a sketch into an isolated build directory, use only artifacts from that build, and require an explicit COM port. It refuses to upload if the port is not a present PnP device or compilation/artifact validation fails.
 - Fix sketch staging in the flasher: Arduino requires the sketch file name to match its containing folder, so a copy of the active txt source renamed to `artnet_dmx_final.ino` is staged into a folder named `artnet_dmx_final` before compilation (compiling a sketch whose file name differs from its folder fails with a missing-sketch error). Add `-BuildOnly` for a no-board build check; staging/build folders are created under `D:\ANDREAS\TEMP` when present and removed on exit.
 - Add `tools/sync_to_arduino_ide.ps1` for manual Arduino IDE flashing: copies the active txt source into the sketchbook folder `artnet_dmx_final` as a sketch, refuses to overwrite a differing sketchbook copy without `-Force`, and verifies the copy hash. Opening the txt contents pasted into a new IDE sketch is the equally valid manual method; no `.ino` file is kept in the repo.
 - Remove `artnet_dmx_final.ino` from `firmware/` and from the thesis mirror `artnet_projects/`: the repo source is txt-only now (`artnet_dmx_v6.txt` is the active source, older txt files are frozen archives). Update every tool that read the `.ino` path to read the txt source, and fix the flasher upload arguments for esptool v5 (`write-flash`, `--flash-mode`, `--flash-freq`, `--flash-size`); the underscore forms make esptool 5.3.1 exit with code 2 before touching the board.
+- Give every source file a firm version ID: banner comments in v1-v6 now read plain v1, v2, v3, v4, v5, and v6 (the active source is simply v6, with no secondary software number), and the v5/v6 header titles use the same plain IDs.
+- Add `firmware/CHANGELOG.md` as the per-file public record: complete Added/Changed/Fixed/Removed notes per version, a dependency and compatibility matrix per version, known limitations of each version, and upgrade notes (including which upgrades keep saved WiFi credentials).
+- Move the design prompt out of the firmware folders to `zzluxora-thesis/notes/artnet_prompt.txt` so the firmware folders hold versioned source only.
 
 ### Verification
-- Arduino CLI 1.6.0 build with ESP32 core 3.3.12 (latest available, verified with `core upgrade`) and DOIT ESP32 DEVKIT V1 succeeded via the staged sketch folder (sketch 1,019,932 bytes, 77% of program storage; globals 53,032 bytes, 16%). The sketchbook library `LiquidCrystal I2C` 1.1.2 (`architectures=avr`, name with spaces) was replaced with `LiquidCrystal_I2C` 2.0.0 (`architectures=all`, same class and API), which is the version Arduino IDE resolves for ESP32 boards. LCD runtime on physical hardware remains unverified.
-- Arduino IDE 2.3.11 opens the sketchbook copy of the sketch cleanly and offers DOIT ESP32 DEVKIT V1 in the board selector; with no board connected the IDE reports the board as not connected, so no upload was attempted from this session.
+- Arduino CLI 1.6.0 build of the v6 logic with ESP32 core 3.3.12 and DOIT ESP32 DEVKIT V1 succeeded via the staged sketch folder (sketch 1,019,932 bytes, 77% of program storage; globals 53,032 bytes, 16%). The final v6 edits after that build are comments and version banners only; a later rebuild was stopped at the owner's request to avoid unnecessary CPU load.
+- The sketchbook library `LiquidCrystal I2C` 1.1.2 (`architectures=avr`, name with spaces) was replaced with `LiquidCrystal_I2C` 2.0.0 (`architectures=all`, same class and API), which is the version Arduino IDE resolves for ESP32 boards. LCD runtime on physical hardware remains unverified.
+- Arduino IDE 2.3.11 opens the sketchbook copy cleanly; DOIT ESP32 DEVKIT V1 is in the board selector. The board was later detected as CH9102 (COM10) in OK state. Flashing is a manual Arduino IDE step by the owner, so physical upload and PAR output remain unverified for this exact source state.
 - Native MSVC host boundary checks passed for even/minimum/maximum lengths, odd lengths, truncation, and out-of-range values. `firmware/tests/run_host_tests.ps1` extracts the production helper from the sketch and compiles the assertions against it.
 - Physical upload, UART waveform, Wi-Fi failover, and PAR output are not verified in this release.
 
 ---
 
-## [v5.2.0] - Hardened Production Master (`firmware/artnet_dmx_final.ino`) - 2026-11
+## [v5] - Hardened Production Master - 2026-11
 *Hardened Master: Single-Pass Web Route Registration, Verified ArtPollReply Byte Offsets (Art-Net 4 Spec), Tabular Numerals & 5-State Interactive Web UI Contract, Two-Way Setup Navigation, Unified LCD Status Notifications, Full-English UI, and Cross-Platform Playwright E2E Test Suite.*
 
 ### Hardening & Correctness
@@ -55,7 +64,7 @@ Format pencatatan mengikuti standar industri [*Keep a Changelog*](https://keepac
 
 ---
 
-## [v5.1.0] - Hardened Production Master (`firmware/artnet_dmx_final.ino`) - 2026-11
+## [v5] - Triple Buffering and Portable Timing - 2026-11
 *Lock-Free Triple Buffering & Portable Timing Optimizations.*
 
 ### Hardening & Correctness
@@ -66,7 +75,7 @@ Format pencatatan mengikuti standar industri [*Keep a Changelog*](https://keepac
 
 ---
 
-## [v5.0.0] - Production Final Release (`firmware/artnet_dmx_final.ino` & `artnet_dmx_v5.txt`) - 2026-11
+## [v5] - Periodic Pacing and Packet Telemetry - 2026-11
 *Production Master Release: Absolute-Deadline Periodic Pacing (43.07 FPS STFT-Matched), Atomic Art-Net Packet Reception Counter, Dynamic Telemetry Status API, and Verified PAR LED Hardware Readiness.*
 
 ### Fixed & Improved
@@ -79,7 +88,7 @@ Format pencatatan mengikuti standar industri [*Keep a Changelog*](https://keepac
 
 ---
 
-## [v4.0.0] - Final Production Release (`firmware/artnet_dmx_final.ino` & `v4.txt`) - 2026-08
+## [v4] - Captive Portal and Client-Side Clock - 2026-08
 *Master Production Release: Dual-Core FreeRTOS SMP, Atomic Spinlock Double-Buffering, Full Captive Portal DNS Hijacking, 11-State Machine LCD, Fail-Safe Blackout 10 Detik, dan 58 Aset Visual Terindeks.*
 
 ### Added (Fitur Firmware & Dokumentasi)
@@ -116,7 +125,7 @@ Format pencatatan mengikuti standar industri [*Keep a Changelog*](https://keepac
 
 ---
 
-## [v3.0.0] (`firmware/artnet_dmx_v3.txt`) - Double Buffering & Timing Precision - 2026-07
+## [v3] - Double Buffering and Timing Precision
 *Double Buffering, Spinlock Mutex, & DMX Timing Precision.*
 
 ### Added
@@ -129,7 +138,7 @@ Format pencatatan mengikuti standar industri [*Keep a Changelog*](https://keepac
 
 ---
 
-## [v2.0.0] (`firmware/artnet_dmx_v2.txt`) - Multi-Core Splitting - 2026-06
+## [v2] - Multi-Core Splitting and WebServer
 *FreeRTOS Multitasking Task Splitting & Custom WebServer.*
 
 ### Added
@@ -143,7 +152,7 @@ Format pencatatan mengikuti standar industri [*Keep a Changelog*](https://keepac
 
 ---
 
-## [v1.0.0] (`firmware/artnet_dmx_v1.txt`) - Proof of Concept (PoC) - 2026-05
+## [v1] - Proof of Concept
 *Proof of Concept (PoC) & Baseline Evaluation.*
 
 ### Added
@@ -153,9 +162,9 @@ Format pencatatan mengikuti standar industri [*Keep a Changelog*](https://keepac
 
 ---
 
-## Roadmap v6.0 (Community Edition) - Ide untuk Versi Berikutnya
+## Roadmap Setelah v6
 
-Bagi Anda yang ingin melanjutkan tongkat estafet pengembangan ke **v6.0.0**, berikut adalah beberapa ide fitur keren yang siap dieksekusi:
+Fitur-fitur berikut belum ada di source v6. Anggap ini kandidat untuk revisi selanjutnya, bukan fitur yang sudah tersedia atau komitmen rilis.
 
 1. **Multi-Protocol Support (sACN / E1.31):** Menambahkan Streaming ACN (E1.31 multicast) berdampingan dengan Art-Net 4.
 2. **Multi-Universe Hardware Outputs (2–4 Universes):** Menghasilkan 2–4 port XLR fisik independen (1024–2048 channel) menggunakan periferal UART0/UART1/RMT ESP32.
@@ -167,15 +176,15 @@ Bagi Anda yang ingin melanjutkan tongkat estafet pengembangan ke **v6.0.0**, ber
 
 ---
 
-## Pesan Hangat untuk Pengguna, Pembuat (Makers), & Forkers (Pengembang v5)
+## Pesan Hangat untuk Pengguna, Pembuat (Makers), & Forkers (Pengembang Berikutnya)
 
 > Halo rekan-rekan sesama *developer*, *lighting designer*, teknisi panggung, mahasiswa, dan komunitas *DIY maker* di mana pun Anda berada!
 
-Proyek **ESP32 Wireless Art-Net to DMX512 Node (ZZLIGHT)** ini saya rilis sepenuhnya sebagai **perangkat lunak dan desain perangkat keras Open Source (Apache License 2.0)**. Bagi saya pribadi, pengembangan inti modul ini telah **tuntas sampai versi v5.2.0** (Hardened Production Master) dan sudah terbukti sangat stabil serta siap pakai di panggung.
+Proyek **ESP32 Wireless Art-Net to DMX512 Node (ZZLIGHT)** ini saya rilis sepenuhnya sebagai **perangkat lunak dan desain perangkat keras Open Source (Apache License 2.0)**. Versi source saat ini adalah **v6**. Isi versi, perubahan, batasan, dan instruksi upgrade dicatat pada changelog repo ini serta [`firmware/CHANGELOG.md`](firmware/CHANGELOG.md). Status v6: logika berhasil dikompilasi, tetapi upload fisik, bentuk sinyal di kabel, LCD, dan PAR pada revisi ini belum diverifikasi.
 
-### Silakan Fork & Kembangkan v6.0
-Jika Anda memiliki ide untuk menambahkan fitur baru, mendesain custom PCB KiCad SMD, membuat versi multi-universe, atau menambahkan protokol sACN E1.31 untuk melahirkan **Versi 6 (v6.0.0)**:
-* **Silakan di-fork, dimodifikasi, dan dikembangkan sesuai kebutuhan!**
+### Silakan Fork & Kembangkan Revisi Berikutnya
+Jika Anda memiliki ide untuk menambahkan fitur baru, mendesain custom PCB KiCad SMD, membuat versi multi-universe, atau menambahkan protokol sACN E1.31:
+* **Silakan fork, modifikasi, dan kembangkan sesuai kebutuhan.**
 * Repositori ini bebas Anda jadikan basis riset skripsi, produk komersial, maupun perlengkapan panggung rental Anda sendiri.
 * Kami sangat senang jika Anda membagikan kembali hasil inovasi Anda via **Pull Request** atau *showcase* di GitHub kami ([`@zzdevxx`](https://github.com/zzdevxx)).
 

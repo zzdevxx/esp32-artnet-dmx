@@ -47,7 +47,7 @@ Proyek ini merupakan modul perangkat keras penerima dari ekosistem riset terinte
 - [WiFi Setup via Captive Portal](#wifi-setup-via-captive-portal)
 - [Universal Software Compatibility](#universal-software-compatibility)
 - [Test Results & Performance](#test-results--performance)
-- [Roadmap v6.0 (Community Edition)](#roadmap-v60-community-edition--invitation-to-fork)
+- [Firmware v6 dan Rencana Kontribusi](#firmware-v6-dan-rencana-kontribusi)
 - [Message to Makers & Forkers](#message-to-makers--forkers)
 - [License & Credits](#license--credits)
 
@@ -272,11 +272,11 @@ The node accepts standard **Art-Net 4 DMX packets (OpCode `0x5000`) on UDP Port 
 
 ---
 
-## Roadmap v6.0 (Community Edition) & Invitation to Fork
+## Firmware v6 dan Rencana Kontribusi
 
-> **Firmware Status:** Corrective release v5.2.1 lives in the active txt source `firmware/artnet_dmx_v6.txt` (the repo holds no `.ino` file; its contents are copied into an Arduino IDE sketch for flashing). Compilation passed on the installed ESP32 core 3.3.12; physical upload, LCD runtime, and PAR output still require hardware verification.
+> **Status firmware:** Versi aktif adalah v6 di `firmware/artnet_dmx_v6.txt`. Repo menyimpan source dalam txt; untuk Arduino IDE, salin semua isi txt ke sketch baru lalu Verify dan Upload. Logika source v6 lulus compile dengan ESP32 core 3.3.12, tetapi upload fisik, LCD, sinyal DMX di kabel, dan keluaran PAR harus diverifikasi pada hardware.
 
-Recommended features for v6:
+Ide fitur untuk revisi setelah v6:
 1. **sACN (ANSI E1.31) Protocol Support** alongside Art-Net 4.
 2. **Multi-Universe Outputs (2–4 XLR Ports)** using ESP32 UART/RMT peripherals.
 3. **Bidirectional RDM (ANSI E1.20)** for remote fixture configuration and sensor telemetry.
@@ -290,7 +290,7 @@ Recommended features for v6:
 ## Message to Makers & Forkers
 
 * **Feel free to DIY build this node:** All schematics, BOM, and step-by-step photos are provided under the Apache-2.0 license.
-* **Feel free to fork & create v6:** Build custom KiCad SMD PCBs, 3D printed enclosures, or multi-port nodes. We'd love to see your creations!
+* **Feel free to fork & extend v6:** Build custom KiCad SMD PCBs, 3D-printed enclosures, or multi-port nodes. We'd love to see your prototypes!
 
 ---
 

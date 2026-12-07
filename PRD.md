@@ -9,7 +9,7 @@
 ## Metadata Dokumen
 - **Nama Produk:** ZZLIGHT Art-Net to DMX512 Converter Module
 - **Kode Proyek:** `ZZLIGHT-HW-01`
-- **Versi Produk:** `v5.2.0` (Hardened Production Master)
+- **Basis firmware saat PRD ditulis:** v5; source aktif sekarang `firmware/artnet_dmx_v6.txt` (lihat `firmware/CHANGELOG.md` untuk sejarah versi)
 - **Target Board / Core:** ESP32 DevKit V1 (ESP-WROOM-32 30-Pin) / Arduino ESP32 Core v3.x
 - **Peneliti / Penulis:** Andreas Restuawanta Christwara (`NIM: 5312422036`)
 - **Dosen Pembimbing:** Mario Norman Syah, S.Pd., M.Eng.

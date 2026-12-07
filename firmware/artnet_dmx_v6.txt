@@ -1,5 +1,11 @@
 /*
- * ZZLIGHT PROJECT - ARTNET TO DMX MODULE (v5.2.1 Corrective Release)
+ * artnet_dmx_v6.txt - Versi v6
+ * Status: SOURCE AKTIF. Satu-satunya txt yang dipakai untuk flash saat ini.
+ * Rekap per revisi ada di CHANGELOG.md pada folder yang sama.
+ */
+
+/*
+ * ZZLIGHT PROJECT - ARTNET TO DMX MODULE (v6)
  * Hardware : ESP32 DevKit V1, MAX485 Transceiver, LCD 16x2 I2C (PCF8574)
  * Framework: Arduino ESP32 Core v3.x / FreeRTOS Dual-Core SMP
  *
@@ -377,7 +383,7 @@ void DMXCoreTask(void *pvParameters) {
     // 1. Cek ketersediaan frame baru dari Core 1 secara atomik
     if (dmx_new_frame_ready) {
       portENTER_CRITICAL(&dmx_mux);
-      // Tukar buffer TX dengan Ready Buffer secara instan (<20 ns)
+      // Tukar buffer TX dengan Ready Buffer di dalam spinlock
       uint8_t* temp = dmx_tx_buffer;
       dmx_tx_buffer = dmx_ready_buffer;
       dmx_ready_buffer = temp;
@@ -529,7 +535,7 @@ void loop() {
           memset(dmx_rx_buffer + length, 0, 512 - length);
         }
 
-        // Tukar dmx_rx_buffer dengan dmx_ready_buffer di dalam spinlock super-singkat (<20 ns)
+        // Tukar dmx_rx_buffer dengan dmx_ready_buffer di dalam spinlock
         portENTER_CRITICAL(&dmx_mux);
         uint8_t* temp = dmx_ready_buffer;
         dmx_ready_buffer = dmx_rx_buffer;

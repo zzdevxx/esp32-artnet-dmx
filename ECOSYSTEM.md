@@ -1,6 +1,6 @@
 # ECOSYSTEM.md | esp32-artnet-dmx
 
-Modul hardware Art-Net ke DMX512. ESP32 DevKit V1, MAX485, LCD 16x2 I2C. Source firmware aktif berbentuk txt, yaitu `firmware/artnet_dmx_v6.txt` (korektif v5.2.1). Repo ini tidak menyimpan sketch `.ino`; untuk Arduino IDE, isi txt disalin menjadi sketch lewat `tools/sync_to_arduino_ide.ps1` atau copy-paste manual dari editor teks.
+Modul hardware Art-Net ke DMX512. ESP32 DevKit V1, MAX485, LCD 16x2 I2C. Source firmware aktif berbentuk txt, yaitu `firmware/artnet_dmx_v6.txt` (versi v6). Repo ini tidak menyimpan sketch `.ino`; untuk Arduino IDE, isi txt disalin menjadi sketch lewat `tools/sync_to_arduino_ide.ps1` atau copy-paste manual dari editor teks.
 
 Dokumen ini adalah kontrak lintas repo. Ukuran dan hash diperbarui setelah setiap rilis dari berkas aktual.
 
@@ -22,27 +22,27 @@ Peta ekosistem lengkap: [../zzluxora/ECOSYSTEM.md](../zzluxora/ECOSYSTEM.md)
 
 ## 2. Berkas firmware dan snapshot
 
-Txt revisi terbaru adalah satu-satunya source kerja. Untuk build, isi txt disalin menjadi sketch `.ino` di folder staging atau sketchbook (Arduino IDE tidak mengedit source txt langsung). Rilis v6 di folder ini merupakan corrective **v5.2.1** yang menjadi source aktif, bukan implementasi roadmap fitur v6.0. Revisi berikutnya dibuat sebagai `artnet_dmx_v7.txt` baru; txt lama tidak ditulis ulang.
+Txt revisi terbaru adalah satu-satunya source kerja. Untuk build, isi txt disalin menjadi sketch `.ino` di folder staging atau sketchbook (Arduino IDE tidak mengedit source txt langsung). Berkas v6 di folder ini adalah **versi v6** dan menjadi source aktif. Revisi berikutnya dibuat sebagai `artnet_dmx_v7.txt` baru; txt lama tidak ditulis ulang.
 
 Setiap file dengan prefix `artnet_dmx_` dipasangkan ke `zzluxora-thesis/artnet_projects/` dengan nama sama. File helper/test lokal tanpa prefix `artnet_dmx_` hanya berada di repo sumber.
 
 | File rilis aktif | Ukuran byte | SHA-256 |
 |:---|---:|:---|
-| `artnet_dmx_v6.txt` | 39.251 | `6F89F7E701206744FAB622E77622C12F1B462F0BF39402C0D98D5A89959D0471` |
+| `artnet_dmx_v6.txt` | 39.380 | `E7FF315852E09F15E375FB30A3D852FAD1ADD5F0E394DA3EEE40111CC90EE645` |
 
-SHA-256 tujuh pasangan txt firmware sudah dicocokkan setelah salin.
+SHA-256 enam pasangan txt firmware sudah dicocokkan setelah salin. Prompt perancangan awal dipindah ke `zzluxora-thesis/notes/artnet_prompt.txt` pada 7 Desember 2026.
 
 ### Arti tiap versi
 
 | Berkas | Isi |
 |:---|:---|
-| `prompt` | Permintaan awal: daftar bahan, wiring, dan target tampilan LCD |
+| `prompt` | (Dipindah 7 Des 2026 ke `zzluxora-thesis/notes/artnet_prompt.txt`) Permintaan awal: daftar bahan, wiring, dan target tampilan LCD |
 | `v1` | PoC pertama, WiFiManager, pustaka ArtnetWifi |
 | `v2` | WebServer setup dan monitor, WPA2-Enterprise, auto-reconnect |
 | `v3` | Double buffering dengan spinlock |
 | `v4` | Captive portal, jam sisi klien, tipografi |
 | `v5` | Hardened Production Master `v5.2.0` |
-| `final` | Salinan berkas kerja dari `v5` |
+| `v6` | Source aktif versi v6 (txt-only sejak 7 Des 2026; berkas `.ino` final dihapus dari repo) |
 
 ---
 
@@ -65,7 +65,7 @@ SHA-256 tujuh pasangan txt firmware sudah dicocokkan setelah salin.
 
 ---
 
-## 4. Firmware v5.2.1 corrective snapshot
+## 4. Firmware v6 (source aktif txt)
 
 Dari source txt aktif `artnet_dmx_v6.txt`:
 
@@ -110,11 +110,11 @@ Get-ChildItem $fw -File -Filter 'artnet_dmx_*' | ForEach-Object {
 
 | Pemeriksaan | Hasil |
 |:---|:---|
-| Versi software firmware | `v5.2.1` |
-| Snapshot arsip terbaru | `artnet_dmx_v6.txt` |
+| Versi firmware | `v6` |
+| Source aktif txt | `artnet_dmx_v6.txt` (prompt awal di `zzluxora-thesis/notes/artnet_prompt.txt`) |
 | Arduino CLI compile | lulus pada ESP32 core 3.3.12 dengan library `LiquidCrystal_I2C` 2.0.0 (`architectures=all`) terpasang di sketchbook; sketchbook sketch dibuka bersih di Arduino IDE 2.3.11 dan board DOIT ESP32 DEVKIT V1 terpilih |
 | Uji firmware fisik / PAR | belum dijalankan |
-| Pasangan firmware `artnet_dmx_*` | 7/7 hash MATCH dengan mirror |
+| Pasangan firmware `artnet_dmx_*` | 6/6 hash MATCH dengan mirror |
 | Branch | `main`, upstream `github/main` |
 | Remote | `origin`, `codeberg`, `github` |
 

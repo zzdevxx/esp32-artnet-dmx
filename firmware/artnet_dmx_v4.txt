@@ -1,4 +1,10 @@
 /*
+ * artnet_dmx_v4.txt - Versi v4
+ * Status: arsip. Source aktif saat ini: artnet_dmx_v6.txt.
+ * Rekap per revisi ada di CHANGELOG.md pada folder yang sama.
+ */
+
+/*
  * ZZLIGHT PROJECT - ARTNET TO DMX MODULE
  * Hardware : ESP32 DevKit V1, MAX485, LCD 16x2 I2C
  * Core     : ESP32 Board v3.3.8

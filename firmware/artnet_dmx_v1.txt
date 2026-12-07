@@ -1,3 +1,9 @@
+/*
+ * artnet_dmx_v1.txt - Versi v1 (PoC)
+ * Status: arsip. Source aktif saat ini: artnet_dmx_v6.txt.
+ * Rekap per revisi ada di CHANGELOG.md pada folder yang sama.
+ */
+
 #include <WiFi.h>
 #include <WiFiManager.h>
 #include <ArtnetWifi.h>
