@@ -1,14 +1,14 @@
 $ErrorActionPreference = 'Stop'
 $TestDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $FirmwareDir = Split-Path -Parent $TestDir
-$Source = Join-Path $FirmwareDir 'artnet_dmx_v6.txt'
+$Source = Join-Path $FirmwareDir 'artnet_dmx_v5.txt'
 $Test = Join-Path $TestDir 'test_artnet_dmx_length.cpp'
 $TempRoot = Join-Path 'D:\ANDREAS\TEMP' 'esp32-artnet-dmx-host-test'
 New-Item -ItemType Directory -Force -Path $TempRoot | Out-Null
 
 $sourceText = [System.IO.File]::ReadAllText($Source)
 $production = [regex]::Match($sourceText, 'static bool validateArtDmxLength\(uint16_t length, size_t availablePayload\) \{\r?\n[^}]+\}')
-if (-not $production.Success) { throw 'Production parser helper was not found in artnet_dmx_v6.txt.' }
+if (-not $production.Success) { throw 'Production parser helper was not found in artnet_dmx_v5.txt.' }
 $testText = [System.IO.File]::ReadAllText($Test)
 $testFunction = [regex]::Match($testText, 'static bool validateArtDmxLength\(uint16_t length, size_t availablePayload\) \{\r?\n[^}]+\}')
 if (-not $testFunction.Success) { throw 'The test file has no production-helper insertion slot.' }

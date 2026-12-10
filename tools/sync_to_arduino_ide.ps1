@@ -3,7 +3,7 @@
     Copy the canonical firmware sketch into the Arduino IDE sketchbook.
 
 .DESCRIPTION
-    The canonical source is firmware/artnet_dmx_v6.txt (latest txt
+    The canonical source is firmware/artnet_dmx_v5.txt (latest txt
     revision; the repo holds no .ino sketch file). Arduino IDE requires
     a sketch file to live in a folder with the same name and with the
     .ino extension, so this script copies the txt source to
@@ -31,7 +31,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RepoRoot = Split-Path -Parent $ScriptDir
-$Source = Join-Path $RepoRoot 'firmware\artnet_dmx_v6.txt'
+$Source = Join-Path $RepoRoot 'firmware\artnet_dmx_v5.txt'
 $Sketchbook = if ($env:ARDUINO_SKETCHBOOK) { $env:ARDUINO_SKETCHBOOK } else { Join-Path $env:USERPROFILE 'OneDrive\Documents\Arduino' }
 $SketchDir = Join-Path $Sketchbook 'artnet_dmx_final'
 $Destination = Join-Path $SketchDir 'artnet_dmx_final.ino'

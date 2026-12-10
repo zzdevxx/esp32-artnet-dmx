@@ -1,30 +1,34 @@
 /*
- * artnet_dmx_v5.txt - Versi v5
- * Status: arsip. Source aktif saat ini: artnet_dmx_v6.txt.
+ * artnet_dmx_v5.txt - Versi v5.3
+ * Status: SOURCE AKTIF. Satu-satunya txt yang dipakai untuk flash saat ini.
  * Rekap per revisi ada di CHANGELOG.md pada folder yang sama.
  */
 
 /*
- * ZZLIGHT PROJECT - ARTNET TO DMX MODULE (v5)
+ * ZZLIGHT PROJECT - ARTNET TO DMX MODULE (v5.3)
  * Hardware : ESP32 DevKit V1, MAX485 Transceiver, LCD 16x2 I2C (PCF8574)
- * Framework: Arduino ESP32 Core v2.x / v3.x / FreeRTOS Dual-Core SMP
+ * Framework: Arduino ESP32 Core v3.x / FreeRTOS Dual-Core SMP
  *
- * Professional Stage Hardening:
- *  1. Full Art-Net 4 Spec Compliance: 15-bit Port-Address (Net 0..127 + SubUni 0..255),
- *     ProtVer >= 14, even length bounds check, sequence reset resilience.
- *  2. Full ArtPoll & ArtPollReply (OpCode 0x2000 / 0x2100) Node Discovery Engine
- *     with strictly verified byte offsets (auto-detected by QLC+, grandMA, Resolume).
- *  3. Lock-Free Triple Buffering (Atomic Pointer Exchange) - 100% Free of Frame Tearing.
- *  4. UDP Socket Queue Drain Loop - Zero Packet Starvation under Heavy 2.4 GHz Traffic.
- *  5. Wi-Fi Modem Sleep Disabled (WiFi.setSleep(false)) - Ultra-Low Stable Latency (<3ms).
- *  6. I2C Bus Armor (Wire.setTimeOut(25)) - Prevents Wire Bus Freeze from Vibration/Noise.
- *  7. RF Live Show Protection: WiFi scan blocked in RUN mode to prevent RF channel-hopping blackout.
- *  8. Permanent Background Auto-Reconnect Saga - Eliminates AP Mode Lockout.
- *  9. Non-Blocking Display State Machine - Zero Blocking Delays on Networking Core 1.
- * 10. Web Security Hardening: XSS Protection via textContent, Form Validation, JSON Escaping.
- * 11. Single-Pass Web Route Registration: Eliminates route shadowing on reconnect.
- * 12. FreeRTOS Watchdog Feeder: Guaranteed vTaskDelay(1) prevents TWDT starvation on Core 0.
- * 13. High-Integrity UI: Tabular numerals (tabular-nums) and 5-state interactive button contract.
+ * Stage hardening:
+ *  1. Art-Net 4 header validation: 15-bit Port-Address (Net 0..127 + SubUni 0..255),
+ *     ProtVer >= 14, even length (2..512) and received-payload bounds checks.
+ *     Oversized UDP datagrams are drained and dropped whole, never parsed in pieces.
+ *  2. ArtPoll & ArtPollReply (OpCode 0x2000 / 0x2100) node discovery per Art-Net 4 offsets.
+ *  3. Triple buffering with a short spinlock around pointer swaps: the Core 1 writer
+ *     never writes the buffer Core 0 is transmitting.
+ *  4. UDP receive loop drains the socket queue each iteration.
+ *  5. Wi-Fi modem sleep disabled (WiFi.setSleep(false)).
+ *  6. I2C timeout (Wire.setTimeOut(25)) so a missing LCD cannot hang Wire forever.
+ *  7. Wi-Fi scan blocked in RUN mode (scan causes channel hopping).
+ *  8. Background STA reconnect from AP mode; AP retained while reconnect retries.
+ *  9. LCD state machine driven from loop() without delay() in the display path.
+ * 10. Web UI: SSID inserted via textContent, form length validation, JSON escaping.
+ * 11. Web routes registered once in setup().
+ * 12. DMX task yields every frame (vTaskDelay) so the Core 0 watchdog is fed.
+ * 13. Web UI uses tabular numerals and defines default/hover/focus-visible/active/disabled states.
+ *
+ * Performance figures in older revisions (frame rate, latency, jitter) are nominal
+ * design targets. They are not measured on hardware in this revision.
  */
 
 #include <WiFi.h>
@@ -37,6 +41,8 @@
 #include <ESPmDNS.h>
 #include <esp_timer.h>
 #include <string.h>
+#include <stdint.h>
+#include <stddef.h>
 
 // Hardware pin configuration
 #define DMX_TX_PIN 17
@@ -51,11 +57,15 @@
 #define ARTNET_PROT_VER       14
 #define ARTNET_HEADER_TAG     "Art-Net"
 
+static bool validateArtDmxLength(uint16_t length, size_t availablePayload) {
+  return length >= 2 && length <= 512 && length <= availablePayload && (length % 2) == 0;
+}
+
 // 15-bit Port-Address: (Net << 8) | SubUni
 // Net: 0 (0..127), Sub-Net: 0 (0..15), Universe: 0 (0..15) -> Total = 0x0000
 const uint16_t TARGET_PORT_ADDRESS = 0x0000;
 
-// Lock-free triple buffering architecture:
+// Triple buffering architecture (spinlock only around pointer swaps):
 // Buffer 0: Owned by Core 0 during physical UART DMX transmission
 // Buffer 1: Staging / Ready buffer containing the latest verified complete frame
 // Buffer 2: Owned by Core 1 during active UDP payload reception
@@ -67,6 +77,7 @@ static uint8_t* volatile dmx_rx_buffer    = dmx_buf_pool[2];
 static portMUX_TYPE dmx_mux = portMUX_INITIALIZER_UNLOCKED;
 static volatile bool dmx_new_frame_ready = false;
 static volatile uint32_t artnet_rx_count = 0;
+static unsigned long lastArtPollReplyMs = 0;
 static volatile unsigned long lastArtNetTime = 0;
 static volatile bool hasReceivedFirstPacket = false;
 
@@ -91,8 +102,8 @@ int connectedDevices = 0;
 
 // Non-blocking LCD state definitions
 enum ScreenState {
-  S_BOOT, S_CONNECTING, S_WIFI_ERR, S_AP_MODE, S_DEV_CONN,
-  S_MOD_CONN1, S_MOD_CONN2, S_RUN, S_WIFI_RST,
+  S_BOOT, S_CONNECTING, S_WIFI_ERR, S_AP_MODE,
+  S_MOD_CONN1, S_RUN, S_WIFI_RST,
   S_WIFI_DISCONN1, S_WIFI_DISCONN2, S_WIFI_FAIL
 };
 ScreenState currentState = S_BOOT;
@@ -373,7 +384,7 @@ void DMXCoreTask(void *pvParameters) {
     // 1. Cek ketersediaan frame baru dari Core 1 secara atomik
     if (dmx_new_frame_ready) {
       portENTER_CRITICAL(&dmx_mux);
-      // Tukar buffer TX dengan Ready Buffer secara instan (<20 ns)
+      // Tukar buffer TX dengan Ready Buffer di dalam spinlock
       uint8_t* temp = dmx_tx_buffer;
       dmx_tx_buffer = dmx_ready_buffer;
       dmx_ready_buffer = temp;
@@ -443,8 +454,7 @@ void setup() {
   delay(1000); // Tampilkan nama project resmi di LCD selama 1.0 detik
 
   if (ssid == "") {
-    setScreenState(S_AP_MODE);
-    startAP();
+    setScreenState(S_WIFI_ERR, 2000, S_AP_MODE);
   } else {
     setScreenState(S_CONNECTING);
     connectWiFi();
@@ -461,11 +471,13 @@ void loop() {
   }
 
   // Ingest incoming Art-Net UDP datagrams with drain loop
-  if (currentState == S_RUN || currentState == S_AP_MODE) {
+  if (currentState == S_RUN || currentState == S_AP_MODE || currentState == S_WIFI_DISCONN1 || currentState == S_WIFI_DISCONN2) {
     int packetSize = 0;
+    int drainBudget = 64;
 
-    // Drain socket buffer to prevent packet starvation under burst traffic
-    while ((packetSize = Udp.parsePacket()) > 0) {
+    // Drain socket buffer to prevent packet starvation under burst traffic.
+    // The budget keeps one flood from starving web/LCD handling in loop().
+    while (drainBudget-- > 0 && (packetSize = Udp.parsePacket()) > 0) {
       if (packetSize < 10) {
         while (Udp.available()) Udp.read();
         continue;
@@ -473,7 +485,9 @@ void loop() {
 
       uint8_t packetBuffer[576];
       int bytesRead = Udp.read(packetBuffer, sizeof(packetBuffer));
-      if (bytesRead < 10) continue;
+      bool packetTruncated = Udp.available() > 0;
+      while (Udp.available()) Udp.read();
+      if (packetTruncated || bytesRead < 10) continue;
 
       // 1. Verify Art-Net identifier header
       if (memcmp(packetBuffer, ARTNET_HEADER_TAG, 8) != 0) {
@@ -485,7 +499,10 @@ void loop() {
 
       // ArtPoll handler: node auto-discovery reply
       if (opCode == ARTNET_OP_POLL) {
-        sendArtPollReply(Udp.remoteIP(), Udp.remotePort());
+        if (millis() - lastArtPollReplyMs >= 100) {
+          lastArtPollReplyMs = millis();
+          sendArtPollReply(Udp.remoteIP(), Udp.remotePort());
+        }
         continue;
       }
 
@@ -507,12 +524,13 @@ void loop() {
 
         // Ekstraksi Data Length (Big-Endian: Byte 16 MSB, Byte 17 LSB)
         uint16_t length = ((uint16_t)packetBuffer[16] << 8) | packetBuffer[17];
-        int availablePayload = bytesRead - 18;
+        int availablePayload = packetSize - 18;
+        if (availablePayload < 0) continue; // packetSize < 18 tidak dapat membawa payload
 
         // Validasi Ketat Spesifikasi Art-Net:
         // - Panjang dalam rentang 2 .. 512
         // - Declared length tidak boleh melebihi byte fisik yang diterima
-        if ((length < 2) || (length > 512) || (length > availablePayload)) {
+        if (!validateArtDmxLength(length, (size_t)availablePayload)) {
           continue; // Drop malformed / truncated packet
         }
 
@@ -522,7 +540,7 @@ void loop() {
           memset(dmx_rx_buffer + length, 0, 512 - length);
         }
 
-        // Tukar dmx_rx_buffer dengan dmx_ready_buffer di dalam spinlock super-singkat (<20 ns)
+        // Tukar dmx_rx_buffer dengan dmx_ready_buffer di dalam spinlock
         portENTER_CRITICAL(&dmx_mux);
         uint8_t* temp = dmx_ready_buffer;
         dmx_ready_buffer = dmx_rx_buffer;
@@ -537,22 +555,22 @@ void loop() {
     }
   }
 
-  // Background Wi-Fi auto-reconnect engine
-  if (currentState == S_RUN) {
+  // Background Wi-Fi auto-reconnect engine. The disconnect display states
+  // stay inside this branch so recovery logic keeps running while the LCD
+  // shows the outage; the display state must not gate recovery.
+  if (currentState == S_RUN || currentState == S_WIFI_DISCONN1 || currentState == S_WIFI_DISCONN2) {
     if (WiFi.status() != WL_CONNECTED) {
       if (wifiLostTime == 0) {
         wifiLostTime = millis();
         lastReconnectAttempt = 0;
         setScreenState(S_WIFI_DISCONN1);
       }
-      if (millis() - wifiLostTime > 30000) {
+      if (currentState == S_WIFI_DISCONN1 && millis() - wifiLostTime > 30000) {
         // Fallback to emergency AP without clearing NVS flash credentials
         setScreenState(S_WIFI_DISCONN2, 2000, S_AP_MODE);
-      } else {
-        if (millis() - lastReconnectAttempt > 3000) {
-          lastReconnectAttempt = millis();
-          WiFi.reconnect();
-        }
+      } else if (currentState == S_WIFI_DISCONN1 && millis() - lastReconnectAttempt > 3000) {
+        lastReconnectAttempt = millis();
+        WiFi.reconnect();
       }
     } else {
       if (wifiLostTime != 0) {
@@ -601,7 +619,7 @@ void sendArtPollReply(IPAddress remoteIP, uint16_t remotePort) {
   // Tentukan target IP yang valid (directed subnet broadcast jika remoteIP broadcast/unspecified)
   IPAddress targetIP;
   if (remoteIP == IPAddress(255, 255, 255, 255) || remoteIP == IPAddress(0, 0, 0, 0)) {
-    if (currentState == S_RUN) {
+    if (WiFi.status() == WL_CONNECTED) {
       targetIP = IPAddress(WiFi.localIP()[0] | ~WiFi.subnetMask()[0],
                            WiFi.localIP()[1] | ~WiFi.subnetMask()[1],
                            WiFi.localIP()[2] | ~WiFi.subnetMask()[2],
@@ -619,7 +637,7 @@ void sendArtPollReply(IPAddress remoteIP, uint16_t remotePort) {
   reply[9]  = 0x21;
 
   // 2. IP Address & Port (6454 Little-Endian)
-  IPAddress myIP = (currentState == S_RUN) ? WiFi.localIP() : WiFi.softAPIP();
+  IPAddress myIP = (WiFi.status() == WL_CONNECTED) ? WiFi.localIP() : WiFi.softAPIP();
   reply[10] = myIP[0];
   reply[11] = myIP[1];
   reply[12] = myIP[2];
@@ -627,9 +645,9 @@ void sendArtPollReply(IPAddress remoteIP, uint16_t remotePort) {
   reply[14] = (uint8_t)(ARTNET_PORT & 0xFF);
   reply[15] = (uint8_t)(ARTNET_PORT >> 8);
 
-  // 3. VersInfo (Firmware v5.2) & Port-Address Switch
+  // 3. Art-Net VersInfo major/minor and Port-Address Switch
   reply[16] = 0x05;
-  reply[17] = 0x02;
+  reply[17] = 0x03;
   reply[18] = (uint8_t)((TARGET_PORT_ADDRESS >> 8) & 0x7F); // NetSwitch
   reply[19] = (uint8_t)((TARGET_PORT_ADDRESS >> 4) & 0x0F); // SubSwitch
 
@@ -670,7 +688,7 @@ void sendArtPollReply(IPAddress remoteIP, uint16_t remotePort) {
   reply[212] = 0x08; // Status2: 15-bit Port-Address support
 
   // Kirim balasan ke Art-Net Port resmi (6454)
-  Udp.beginPacket(targetIP, ARTNET_PORT);
+  Udp.beginPacket(targetIP, remotePort ? remotePort : ARTNET_PORT);
   Udp.write(reply, sizeof(reply));
   Udp.endPacket();
 }
@@ -749,6 +767,18 @@ void connectWiFi() {
   }
 }
 
+// Mutating endpoints accept browser requests only from this module's own
+// origins (or requests without an Origin header, e.g. curl). This blocks
+// simple cross-site form POSTs issued by other websites in the operator's
+// browser while the module is reachable on the LAN.
+static bool requestOriginAllowed() {
+  if (!server.hasHeader("Origin")) return true;
+  String origin = server.header("Origin");
+  return origin == "http://" + WiFi.softAPIP().toString() ||
+         origin == "http://" + WiFi.localIP().toString() ||
+         origin == "http://zzlight.local";
+}
+
 // Centralized state-aware web route handlers
 void registerWebRoutes() {
   server.onNotFound([]() {
@@ -796,10 +826,11 @@ void registerWebRoutes() {
     char json[512];
     if (currentState == S_AP_MODE) {
       snprintf(json, sizeof(json),
-        "{\"ip\":\"%s\",\"wifi\":\"%s\",\"status\":\"Connected\",\"mode\":\"AP\","
+        "{\"ip\":\"%s\",\"wifi\":\"%s\",\"status\":\"%s\",\"mode\":\"AP\","
         "\"stations\":%d,\"rx_count\":%u,\"dmx\":\"%s\"}",
         WiFi.softAPIP().toString().c_str(),
         escapeJsonString(WiFi.softAPSSID()).c_str(),
+        (WiFi.softAPgetStationNum() > 0) ? "Connected" : "No Device",
         WiFi.softAPgetStationNum(),
         artnet_rx_count,
         dmxStat.c_str()
@@ -816,18 +847,18 @@ void registerWebRoutes() {
         dmxStat.c_str()
       );
     }
-    server.sendHeader("Access-Control-Allow-Origin", "*");
+    server.sendHeader("Cache-Control", "no-store");
     server.send(200, "application/json", json);
   });
 
   server.on("/scan", HTTP_GET, []() {
     // PROTEKSI LIVE SHOW: Blokir Scan WiFi di RUN Mode agar tidak terjadi Radio Channel-Hopping Blackout
-    if (currentState == S_RUN) {
+    if (currentState == S_RUN || currentState == S_WIFI_DISCONN1 || currentState == S_WIFI_DISCONN2) {
       server.send(403, "application/json", "{\"error\":\"WiFi scan is disabled during live RUN mode to prevent DMX blackout.\"}");
       return;
     }
     WiFi.scanDelete();
-    int n = WiFi.scanNetworks(false, true);
+    int n = WiFi.scanNetworks(false, false);
     String json = "[";
     bool hasEntry = false;
     for (int i = 0; i < n; ++i) {
@@ -841,11 +872,16 @@ void registerWebRoutes() {
       json += "{\"ssid\":\"" + escapeJsonString(netSSID) + "\",\"sec\":" + String(secure ? "true" : "false") + ",\"sig\":" + String(quality) + "}";
     }
     json += "]";
-    server.sendHeader("Access-Control-Allow-Origin", "*");
+    server.sendHeader("Cache-Control", "no-store");
     server.send(200, "application/json", json);
   });
 
   server.on("/connect", HTTP_POST, []() {
+    if (!requestOriginAllowed()) {
+      server.send(403, "text/plain", "Forbidden");
+      return;
+    }
+
     String in_ssid = server.arg("ssid");
     String in_pass = server.arg("pass");
 
@@ -855,35 +891,56 @@ void registerWebRoutes() {
       return;
     }
 
+    if (!prefs.begin("wifi_data", false)) {
+      server.send(500, "text/plain", "Failed to open WiFi configuration storage");
+      return;
+    }
+    size_t writtenSsid = prefs.putString("ssid", in_ssid);
+    size_t writtenPass = prefs.putString("pass", in_pass);
+    prefs.end();
+    if (writtenSsid == 0 || writtenPass == 0) {
+      server.send(500, "text/plain", "Failed to save WiFi configuration");
+      return;
+    }
+
     ssid = in_ssid;
     pass = in_pass;
-    prefs.begin("wifi_data", false);
-    prefs.putString("ssid", ssid);
-    prefs.putString("pass", pass);
-    prefs.end();
-
     server.send(200, "text/html", SAVED_HTML);
     setScreenState(S_MOD_CONN1);
-    delay(500);
+    delay(1500);
     ESP.restart();
   });
 
   server.on("/reset", HTTP_POST, []() {
+    if (!requestOriginAllowed()) {
+      server.send(403, "text/plain", "Forbidden");
+      return;
+    }
+
     // PROTEKSI LIVE SHOW: Blokir reset WiFi jika data DMX aktif sedang diterima (< 3 detik)
     if (currentState == S_RUN && hasReceivedFirstPacket && (millis() - lastArtNetTime < 3000)) {
       server.send(409, "text/plain", "Conflict: Active DMX streaming. Stop FOH console before reset.");
       return;
     }
-    server.send(200, "text/plain", "OK");
-    prefs.begin("wifi_data", false);
-    prefs.clear();
+
+    if (!prefs.begin("wifi_data", false) || !prefs.clear()) {
+      prefs.end();
+      server.send(500, "text/plain", "Failed to clear WiFi configuration");
+      return;
+    }
     prefs.end();
+
+    server.send(200, "text/plain", "OK");
     setScreenState(S_WIFI_RST);
-    delay(500);
+    delay(1500);
     ESP.restart();
   });
 
   server.on("/reboot", HTTP_POST, []() {
+    if (!requestOriginAllowed()) {
+      server.send(403, "text/plain", "Forbidden");
+      return;
+    }
     server.send(200, "text/plain", "OK");
     delay(500);
     ESP.restart();
@@ -949,7 +1006,6 @@ void setScreenState(ScreenState newState, unsigned long holdDuration, ScreenStat
       lcd.setCursor(0, 1); lcd.print("Rebooting...    ");
       break;
     case S_MOD_CONN1:
-    case S_MOD_CONN2:
       lcd.setCursor(0, 0); lcd.print("Module Connect! ");
       lcd.setCursor(0, 1); lcd.print("Rebooting...    ");
       break;
@@ -962,13 +1018,7 @@ void handleLCDAnimation() {
   // Transisi State Otomatis Non-Blocking
   if (stateHoldDuration > 0 && (millis() - stateEnterTime >= stateHoldDuration)) {
     stateHoldDuration = 0;
-    if (pendingNextState == S_CONNECTING) {
-      if (ssid == "") {
-        setScreenState(S_WIFI_ERR, 2000, S_AP_MODE);
-      } else {
-        connectWiFi();
-      }
-    } else if (pendingNextState == S_AP_MODE) {
+    if (pendingNextState == S_AP_MODE) {
       startAP();
     }
   }

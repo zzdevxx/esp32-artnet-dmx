@@ -2,7 +2,7 @@
 **Proyek:** Modul Hardware Wireless Art-Net Node (ZZLIGHT PROJECT)  
 **Pengembang:** Andreas Restuawanta Christwara (NIM: 5312422036)  
 **Program Studi:** Teknik Komputer, Universitas Negeri Semarang (UNNES)  
-**Status Evaluasi:** Build terverifikasi; uji perangkat fisik dan PAR belum diverifikasi pada versi v6
+**Status Evaluasi:** Build terverifikasi pada core 3.3.12 dan 4.0.0; flash fisik manual dan uji PAR via QLC+ terverifikasi pada versi v5 (8 Des 2026)
 **Dokumen Terkait:** [PRD.md](PRD.md) | [README.md](README.md) | [CHANGELOG.md](CHANGELOG.md) | [REPORT.pdf](docs/REPORT.pdf)
 
 ---
@@ -14,16 +14,16 @@
 | **[`PRD.md`](PRD.md)** | Dokumen PRD (11.3 KB) | Dokumen spesifikasi teknis resmi, kontrak antarmuka hardware/software, dan kriteria penerimaan. |
 | **[`README.md`](README.md)** | Panduan (18.5 KB) | Tutorial komprehensif 8 bab dengan indeks gambar terstruktur dan panduan pengoperasian. |
 | **[`docs/REPORT.pdf`](docs/REPORT.pdf)** | Laporan PDF (19.4 MB) | Laporan penelitian akademik formal UNNES dengan 58 visual, running header-footer, dan evaluasi performa. |
-| **[`CHANGELOG.md`](CHANGELOG.md)** | Log Riwayat | Catatan evolusi firmware hingga versi v6. |
+| **[`CHANGELOG.md`](CHANGELOG.md)** | Log Riwayat | Catatan evolusi firmware hingga versi v5. |
 | **[`images/RESULT.png`](images/RESULT.png)** | Banner 16:9 (963.4 KB) | Banner live setup (Acer Swift 3, Box X4 presisi, dan 4 PAR LED ungu, merah, oranye, hijau). |
 | **[`images/`](images/)** | Katalog (22 Gambar) | 22 berkas gambar alat dan bahan berlatar belakang putih bersih murni (`#FFFFFF`). |
 | **[`schematics/`](schematics/)** | Diagram (5 Berkas) | Diagram blok sistem, skematik wiring, timing DMX512-A, arsitektur FreeRTOS, dan flowchart LCD (300 DPI). |
 | **[`docs/`](docs/)** | Galeri Foto (30 Foto) | Dokumentasi visual asli tahapan fabrikasi komponen, pelubangan box X4, penyolderan, dan uji coba fixture. |
-| **[`firmware/artnet_dmx_v6.txt`](firmware/artnet_dmx_v6.txt)** | Source txt aktif | Source kanonis versi v6 dalam bentuk txt (repo tidak menyimpan `.ino`; isi txt disalin menjadi sketch Arduino IDE saat flash manual). |
+| **[`firmware/artnet_dmx_v5.txt`](firmware/artnet_dmx_v5.txt)** | Source txt aktif | Source kanonis versi v5 dalam bentuk txt (repo tidak menyimpan `.ino`; isi txt disalin menjadi sketch Arduino IDE saat flash manual). |
 
 ---
 
-## 2. Evaluasi Komparatif Firmware (riwayat sampai v5.2.0)
+## 2. Evaluasi Komparatif Firmware (riwayat sampai v5.2.0, label historis sebelum renumbering 8 Des 2026)
 
 | Parameter Arsitektur | Firmware v1.0 (PoC) | Firmware v2.0 | Firmware v3.0 | Firmware Final (v5.2.0) | Evaluasi Teknik |
 |:---|:---:|:---:|:---:|:---:|:---|

@@ -1,6 +1,6 @@
 # ECOSYSTEM.md | esp32-artnet-dmx
 
-Modul hardware Art-Net ke DMX512. ESP32 DevKit V1, MAX485, LCD 16x2 I2C. Source firmware aktif berbentuk txt, yaitu `firmware/artnet_dmx_v6.txt` (versi v6). Repo ini tidak menyimpan sketch `.ino`; untuk Arduino IDE, isi txt disalin menjadi sketch lewat `tools/sync_to_arduino_ide.ps1` atau copy-paste manual dari editor teks.
+Modul hardware Art-Net ke DMX512. ESP32 DevKit V1, MAX485, LCD 16x2 I2C. Source firmware aktif berbentuk txt, yaitu `firmware/artnet_dmx_v5.txt` (versi v5). Repo ini tidak menyimpan sketch `.ino`; untuk Arduino IDE, isi txt disalin menjadi sketch lewat `tools/sync_to_arduino_ide.ps1` atau copy-paste manual dari editor teks.
 
 Dokumen ini adalah kontrak lintas repo. Ukuran dan hash diperbarui setelah setiap rilis dari berkas aktual.
 
@@ -14,7 +14,7 @@ Dokumen ini adalah kontrak lintas repo. Ukuran dan hash diperbarui setelah setia
 | zzluxora-thesis | Salinan firmware untuk naskah | `D:\ANDREAS\PERSONAL\zzluxora-thesis\artnet_projects` | [github](https://github.com/zzdevxx/zzluxora-thesis) |
 | zzluxora | Penerima output Art-Net UDP 6454 | `D:\ANDREAS\PERSONAL\zzluxora` | [github](https://github.com/zzdevxx/zzluxora) |
 
-Arah ketergantungan: **satu arah** dari `esp32-artnet-dmx/firmware/` ke `zzluxora-thesis/artnet_projects/`. Source aktif adalah txt revisi terbaru (`artnet_dmx_v6.txt` saat ini); txt versi lebih lama adalah arsip snapshot dan tidak diubah. Hanya file `artnet_dmx_*` yang dipasangkan ke cermin; tes/helper lokal tidak disalin.
+Arah ketergantungan: **satu arah** dari `esp32-artnet-dmx/firmware/` ke `zzluxora-thesis/artnet_projects/`. Source aktif adalah txt revisi terbaru (`artnet_dmx_v5.txt` saat ini); txt versi lebih lama adalah arsip snapshot dan tidak diubah. Hanya file `artnet_dmx_*` yang dipasangkan ke cermin; tes/helper lokal tidak disalin.
 
 Peta ekosistem lengkap: [../zzluxora/ECOSYSTEM.md](../zzluxora/ECOSYSTEM.md)
 
@@ -22,15 +22,15 @@ Peta ekosistem lengkap: [../zzluxora/ECOSYSTEM.md](../zzluxora/ECOSYSTEM.md)
 
 ## 2. Berkas firmware dan snapshot
 
-Txt revisi terbaru adalah satu-satunya source kerja. Untuk build, isi txt disalin menjadi sketch `.ino` di folder staging atau sketchbook (Arduino IDE tidak mengedit source txt langsung). Berkas v6 di folder ini adalah **versi v6** dan menjadi source aktif. Revisi berikutnya dibuat sebagai `artnet_dmx_v7.txt` baru; txt lama tidak ditulis ulang.
+Txt revisi terbaru adalah satu-satunya source kerja. Untuk build, isi txt disalin menjadi sketch `.ino` di folder staging atau sketchbook (Arduino IDE tidak mengedit source txt langsung). Berkas v5 di folder ini adalah **versi v5** dan menjadi source aktif. Revisi berikutnya dibuat sebagai `artnet_dmx_v6.txt` baru; txt lama tidak ditulis ulang.
 
 Setiap file dengan prefix `artnet_dmx_` dipasangkan ke `zzluxora-thesis/artnet_projects/` dengan nama sama. File helper/test lokal tanpa prefix `artnet_dmx_` hanya berada di repo sumber.
 
 | File rilis aktif | Ukuran byte | SHA-256 |
 |:---|---:|:---|
-| `artnet_dmx_v6.txt` | 39.380 | `E7FF315852E09F15E375FB30A3D852FAD1ADD5F0E394DA3EEE40111CC90EE645` |
+| `artnet_dmx_v5.txt` | 41.303 | `4F04F4C0BDF738EF052C2692915F685E176FB6D8BE0CCFF0292B51A17DF98AD3` |
 
-SHA-256 enam pasangan txt firmware sudah dicocokkan setelah salin. Prompt perancangan awal dipindah ke `zzluxora-thesis/notes/artnet_prompt.txt` pada 7 Desember 2026.
+SHA-256 lima pasangan txt firmware sudah dicocokkan setelah salin. Prompt perancangan awal dipindah ke `zzluxora-thesis/notes/artnet_prompt.txt` pada 7 Desember 2026. Pada renumbering 8 Desember 2026, v5 lama yang buggy dihapus dan v6 lama direname menjadi v5 ini.
 
 ### Arti tiap versi
 
@@ -41,8 +41,7 @@ SHA-256 enam pasangan txt firmware sudah dicocokkan setelah salin. Prompt peranc
 | `v2` | WebServer setup dan monitor, WPA2-Enterprise, auto-reconnect |
 | `v3` | Double buffering dengan spinlock |
 | `v4` | Captive portal, jam sisi klien, tipografi |
-| `v5` | Hardened Production Master `v5.2.0` |
-| `v6` | Source aktif versi v6 (txt-only sejak 7 Des 2026; berkas `.ino` final dihapus dari repo) |
+| `v5` | Source aktif: hardening produksi dan koreksi validasi paket (txt-only sejak 7 Des 2026; berkas `.ino` final dihapus dari repo; dinomori ulang dari v6 pada 8 Des 2026 setelah v5 lama yang buggy dihapus) |
 
 ---
 
@@ -65,9 +64,9 @@ SHA-256 enam pasangan txt firmware sudah dicocokkan setelah salin. Prompt peranc
 
 ---
 
-## 4. Firmware v6 (source aktif txt)
+## 4. Firmware v5 (source aktif txt)
 
-Dari source txt aktif `artnet_dmx_v6.txt`:
+Dari source txt aktif `artnet_dmx_v5.txt`:
 
 1. Kepatuhan Art-Net 4, Port-Address 15-bit, ProtVer minimal 14.
 2. ArtPoll dan ArtPollReply untuk penemuan node oleh QLC+, grandMA, Resolume.
@@ -110,11 +109,11 @@ Get-ChildItem $fw -File -Filter 'artnet_dmx_*' | ForEach-Object {
 
 | Pemeriksaan | Hasil |
 |:---|:---|
-| Versi firmware | `v6` |
-| Source aktif txt | `artnet_dmx_v6.txt` (prompt awal di `zzluxora-thesis/notes/artnet_prompt.txt`) |
-| Arduino CLI compile | lulus pada ESP32 core 3.3.12 dengan library `LiquidCrystal_I2C` 2.0.0 (`architectures=all`) terpasang di sketchbook; sketchbook sketch dibuka bersih di Arduino IDE 2.3.11 dan board DOIT ESP32 DEVKIT V1 terpilih |
-| Uji firmware fisik / PAR | belum dijalankan |
-| Pasangan firmware `artnet_dmx_*` | 6/6 hash MATCH dengan mirror |
+| Versi firmware | `v5` |
+| Source aktif txt | `artnet_dmx_v5.txt` (prompt awal di `zzluxora-thesis/notes/artnet_prompt.txt`) |
+| Arduino CLI compile | lulus pada ESP32 core 3.3.12 dan 4.0.0 dengan library `LiquidCrystal_I2C` 2.0.0 (`architectures=all`) terpasang di sketchbook; sketchbook sketch dibuka bersih di Arduino IDE 2.3.11 dan board DOIT ESP32 DEVKIT V1 terpilih |
+| Uji firmware fisik / PAR | terverifikasi 8 Des 2026: flash manual (sketch kosong pembersih lalu source ini) sukses, LCD boot normal, QLC+ Universe 0 menyalakan PAR |
+| Pasangan firmware `artnet_dmx_*` | 5/5 hash MATCH dengan mirror |
 | Branch | `main`, upstream `github/main` |
 | Remote | `origin`, `codeberg`, `github` |
 

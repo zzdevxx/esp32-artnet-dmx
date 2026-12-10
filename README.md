@@ -150,7 +150,7 @@ The complete step-by-step physical build process (with 30 photos in [`docs/`](do
 
 ## Firmware & Dual-Core Architecture
 
-The production firmware source [`firmware/artnet_dmx_v6.txt`](firmware/artnet_dmx_v6.txt) is optimized for low-latency stage performance:
+The production firmware source [`firmware/artnet_dmx_v5.txt`](firmware/artnet_dmx_v5.txt) is optimized for low-latency stage performance:
 
 ```cpp
 // Dedicated DMX512 transmission task pinned to Core 0 (hard real-time loop)
@@ -219,7 +219,7 @@ void DMXCoreTask(void *pvParameters) {
    ```powershell
    .\tools\flash.bat -Port COMx
    ```
-   Ganti `COMx` dengan port ESP32 yang Anda pastikan sendiri di Device Manager. Skrip membangun source txt aktif (`firmware/artnet_dmx_v6.txt`, disalin menjadi sketch di folder staging) di direktori build terisolasi, memeriksa artefak, lalu berhenti jika port tidak terdaftar. Skrip tidak memilih port secara otomatis.
+   Ganti `COMx` dengan port ESP32 yang Anda pastikan sendiri di Device Manager. Skrip membangun source txt aktif (`firmware/artnet_dmx_v5.txt`, disalin menjadi sketch di folder staging) di direktori build terisolasi, memeriksa artefak, lalu berhenti jika port tidak terdaftar. Skrip tidak memilih port secara otomatis.
 
 ### Metode 2: Kompilasi Manual via Arduino IDE 2.x
 1. Install **[Arduino IDE 2.x](https://www.arduino.cc/en/software)**.
@@ -233,7 +233,7 @@ void DMXCoreTask(void *pvParameters) {
    ```powershell
    .\tools\sync_to_arduino_ide.ps1
    ```
-   Skrip menyalin source txt aktif ke `Documents\Arduino\artnet_dmx_final\artnet_dmx_final.ino` (di mesin ini di bawah `OneDrive\Documents\Arduino`) dan berhenti jika salinan sketchbook berbeda dari repo, kecuali dijalankan dengan `-Force`. Cara manual tanpa script juga bisa: buka `firmware/artnet_dmx_v6.txt` di editor teks seperti Notepad++, salin semua, lalu tempel semua ke sketch baru di Arduino IDE. Repo tidak menyimpan berkas `.ino`; jangan mengedit salinan sketchbook sebagai sumber.
+   Skrip menyalin source txt aktif ke `Documents\Arduino\artnet_dmx_final\artnet_dmx_final.ino` (di mesin ini di bawah `OneDrive\Documents\Arduino`) dan berhenti jika salinan sketchbook berbeda dari repo, kecuali dijalankan dengan `-Force`. Cara manual tanpa script juga bisa: buka `firmware/artnet_dmx_v5.txt` di editor teks seperti Notepad++, salin semua, lalu tempel semua ke sketch baru di Arduino IDE. Repo tidak menyimpan berkas `.ino`; jangan mengedit salinan sketchbook sebagai sumber.
 6. Sambungkan ESP32 ke PC, pilih board **`DOIT ESP32 DEVKIT V1`** dan port COM USB-serial board tersebut (bukan port Bluetooth). Berkas `artnet_dmx_vN.txt` adalah arsip snapshot dan tidak dibuka/dibuild langsung oleh Arduino IDE.
 
 ---
@@ -272,11 +272,11 @@ The node accepts standard **Art-Net 4 DMX packets (OpCode `0x5000`) on UDP Port 
 
 ---
 
-## Firmware v6 dan Rencana Kontribusi
+## Firmware v5 dan Rencana Kontribusi
 
-> **Status firmware:** Versi aktif adalah v6 di `firmware/artnet_dmx_v6.txt`. Repo menyimpan source dalam txt; untuk Arduino IDE, salin semua isi txt ke sketch baru lalu Verify dan Upload. Logika source v6 lulus compile dengan ESP32 core 3.3.12, tetapi upload fisik, LCD, sinyal DMX di kabel, dan keluaran PAR harus diverifikasi pada hardware.
+> **Status firmware:** Versi aktif adalah v5 di `firmware/artnet_dmx_v5.txt` (source yang sama dengan v6 lama, dinomori ulang pada 8 Desember 2026 setelah v5 lama yang buggy dihapus). Repo menyimpan source dalam txt; untuk Arduino IDE, salin semua isi txt ke sketch baru lalu Verify dan Upload. Source v5 lulus compile dengan ESP32 core 3.3.12 dan 4.0.0; flash fisik manual (sketch kosong pembersih terlebih dahulu, lalu source ini), boot LCD, dan uji QLC+ yang menyalakan PAR terverifikasi pada hardware pada 8 Desember 2026. Bentuk sinyal DMX terukur belum diverifikasi dengan instrumen.
 
-Ide fitur untuk revisi setelah v6:
+Ide fitur untuk revisi setelah v5:
 1. **sACN (ANSI E1.31) Protocol Support** alongside Art-Net 4.
 2. **Multi-Universe Outputs (2–4 XLR Ports)** using ESP32 UART/RMT peripherals.
 3. **Bidirectional RDM (ANSI E1.20)** for remote fixture configuration and sensor telemetry.

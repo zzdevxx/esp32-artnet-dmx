@@ -3,7 +3,7 @@
     Build and, unless -BuildOnly is given, flash the ZZLIGHT ESP32 firmware.
 
 .DESCRIPTION
-    The canonical source is firmware/artnet_dmx_v6.txt (latest txt
+    The canonical source is firmware/artnet_dmx_v5.txt (latest txt
     revision; the repo holds no .ino sketch file). Arduino's build
     requires the sketch file name to match its containing folder, so the
     script stages a copy renamed to artnet_dmx_final.ino inside an
@@ -39,7 +39,7 @@ if (-not $BuildOnly -and $Port -notmatch '^COM\d+$') {
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RepoRoot = Split-Path -Parent $ScriptDir
-$Sketch = Join-Path $RepoRoot 'firmware\artnet_dmx_v6.txt'
+$Sketch = Join-Path $RepoRoot 'firmware\artnet_dmx_v5.txt'
 $Sketchbook = if ($env:ARDUINO_SKETCHBOOK) { $env:ARDUINO_SKETCHBOOK } else { Join-Path $env:USERPROFILE 'OneDrive\Documents\Arduino' }
 $Cli = Join-Path $env:ProgramFiles 'Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe'
 $Esp32Tools = Join-Path $env:LOCALAPPDATA 'Arduino15\packages\esp32\tools'

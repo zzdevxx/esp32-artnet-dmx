@@ -1,12 +1,24 @@
 # Changelog & Development Roadmap - ESP32 Art-Net to DMX512 Node (ZZLIGHT)
 
-Dokumentasi komprehensif riwayat perancangan, evolusi kode firmware (v1 sampai v6), aset visual panggung terindeks, serta pesan hangat bagi komunitas maker, pengembang, dan kontributor (*forks & pull requests*).
+Dokumentasi komprehensif riwayat perancangan, evolusi kode firmware (v1 sampai v5), aset visual panggung terindeks, serta pesan hangat bagi komunitas maker, pengembang, dan kontributor (*forks & pull requests*).
 
-Struktur pencatatan mengikuti standar [*Keep a Changelog*](https://keepachangelog.com/id/1.0.0/). Penomoran versi source memakai satu sistem yang tegas: ID versi adalah nomor berkas txt/source di folder `firmware/` (v1 sampai v6). Rekap perubahan per berkas v1 sampai v6, termasuk matriks library per versi dan catatan upgrade untuk pembangun prototipe, ada di [`firmware/CHANGELOG.md`](firmware/CHANGELOG.md).
+Struktur pencatatan mengikuti standar [*Keep a Changelog*](https://keepachangelog.com/id/1.0.0/). Penomoran versi source memakai satu sistem yang tegas: ID versi adalah nomor berkas txt/source di folder `firmware/` (v1 sampai v5). Rekap perubahan per berkas v1 sampai v5, termasuk matriks library per versi dan catatan upgrade untuk pembangun prototipe, ada di [`firmware/CHANGELOG.md`](firmware/CHANGELOG.md).
 
-> **Status Versi Saat Ini:** Firmware kerja berada pada **versi v6** dengan source txt aktif `firmware/artnet_dmx_v6.txt`. Repo tidak menyimpan berkas `.ino`; isi txt disalin menjadi sketch Arduino IDE saat flash manual. Build Arduino berhasil pada ESP32 core 3.3.12; uji upload dan PAR fisik belum dilakukan pada rilis ini.
+> **Status Versi Saat Ini:** Firmware kerja berada pada **versi v5** dengan source txt aktif `firmware/artnet_dmx_v5.txt` (source yang sama dengan v6 lama, dinomori ulang pada 8 Desember 2026 setelah v5 lama yang buggy dihapus). Repo tidak menyimpan berkas `.ino`; isi txt disalin menjadi sketch Arduino IDE saat flash manual. Build Arduino berhasil pada ESP32 core 3.3.12 dan 4.0.0; flash fisik manual, boot LCD, dan uji PAR via QLC+ terverifikasi pada hardware pada 8 Desember 2026.
 
 > **Koreksi klaim historis (dicatat, entri lama tidak diubah):** Klaim **44.1 Hz / zero-jitter $<0.05\,\mu\text{s}$** pada entri v4.0.0 di bawah **tidak didukung firmware**. Firmware v5 memakai periode `DMX_PERIOD_US = 23220` (**43.07 Hz nominal**) dengan penjadwalan terabsorpsi `esp_timer`; jitter per-frame dibatasi tick FreeRTOS 1 ms dan belum diukur dengan osiloskop. Lisensi repo ini adalah **Apache-2.0**, bukan MIT.
+
+---
+
+## [v5] - Renumbering of the Active Source - 2026-12-08
+
+### Changed
+- Remove the old `firmware/artnet_dmx_v5.txt` (the November 2026 hardening snapshot) because it carries the truncated-payload reception bug and failed flashing in owner testing (LCD stayed blank). Rename `firmware/artnet_dmx_v6.txt` to `firmware/artnet_dmx_v5.txt`; the content is unchanged except for the version banner. Align `firmware/CHANGELOG.md`, `firmware/SYNC.md`, `README.md`, `ECOSYSTEM.md`, `REVIEW.md`, `PRD.md`, and every tool path to the new numbering. Version mentions of v5/v6 in entries before this date refer to the old files.
+
+### Verification
+- Arduino CLI build with ESP32 core 4.0.0 succeeded (sketch 1,089,465 bytes, 83%; globals 55,984 bytes, 17%). The owner's manual Arduino IDE flash (clean empty sketch first, then this source, BOOT held during upload) succeeded with all flash segments hash-verified. QLC+ Universe 0 output lit the PAR LED on physical hardware; the owner judged the response faster than v4, recorded as owner observation, not a measured latency figure.
+- Same-day logic audit (see `TEST.md` in the workspace root): 84 logic checks plus the host boundary tests and the Playwright web suite passed. The audit repaired the RUN-mode WiFi-loss state trap so the disconnect-to-AP-fallback path is reachable again, removed dead LCD states, bounded the UDP drain loop, and lengthened the save/reset farewell screens. Physical re-verification after a reflash remains an owner step.
+- Security-audit revision 5.3 (same day): the file stays `artnet_dmx_v5.txt` while the revision label and the ArtPollReply VersInfo rise to 5.3. Mutating web endpoints now reject cross-origin browser requests, the CORS wildcard is removed, ArtPoll replies go to the requester's source port throttled to one per 100 ms, preferences write results are checked before success responses, and AP status no longer claims Connected with zero stations. Logic checks rose to 92 passed; see the Revisi 5.3 section in `firmware/CHANGELOG.md` and `TEST.md`.
 
 ---
 

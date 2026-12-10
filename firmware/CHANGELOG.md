@@ -1,34 +1,39 @@
 # CHANGELOG.md | firmware/
 
-Catatan perubahan lengkap source firmware Art-Net ke DMX512 di folder ini, dari versi v1 sampai v6. Berkas ini ditulis untuk dua pembaca: pemilik proyek yang memelihara riwayatnya, dan pembangun prototipe publik yang ingin membuat modul yang sama atau memilih versi yang tepat untuk dipakai.
+Catatan perubahan lengkap source firmware Art-Net ke DMX512 di folder ini, dari versi v1 sampai v5. Berkas ini ditulis untuk dua pembaca: pemilik proyek yang memelihara riwayatnya, dan pembangun prototipe publik yang ingin membuat modul yang sama atau memilih versi yang tepat untuk dipakai.
 
 Catatan rilis level repo tetap ada di `../CHANGELOG.md`. Berkas ini fokus pada satu hal: apa yang berubah di dalam source dari satu revisi ke revisi berikutnya, supaya pembaca publik bisa memahami alasan setiap perubahan dan akibatnya saat upgrade atau downgrade.
 
 ## Cara membaca versi
 
-1. **ID versi adalah nomor berkas.** Berkas `artnet_dmx_v1.txt` adalah versi v1, berkas `artnet_dmx_v6.txt` adalah versi v6. Setiap berkas diawali banner komentar berisi ID versinya.
+1. **ID versi adalah nomor berkas.** Berkas `artnet_dmx_v1.txt` adalah versi v1, berkas `artnet_dmx_v5.txt` adalah versi v5. Setiap berkas diawali banner komentar berisi ID versinya.
 2. **Folder ini txt-only.** Tidak ada sketch `.ino` di repo. Untuk memakai versi mana pun, isinya disalin menjadi sketch Arduino IDE: buka txt di editor teks, salin semua, tempel semua ke sketch baru di Arduino IDE, lalu upload dari IDE. Script `../tools/sync_to_arduino_ide.ps1` melakukan penyalinan yang sama dari source aktif ke sketchbook.
-3. **v6 adalah versi yang direkomendasikan untuk dipakai.** v1 sampai v5 dipertahankan sebagai arsip pembelajaran dan pembanding. Semua perbaikan keamanan, validasi paket, dan hardening event ada di v6.
-4. **Ukuran dan hash pada tabel adalah keadaan sesudah banner versi 7 Desember 2026.** Banner hanya komentar enam baris di kepala berkas. SHA-256 lengkap selalu dicatat di `SYNC.md` folder ini.
+3. **v5 adalah versi yang direkomendasikan untuk dipakai.** v1 sampai v4 dipertahankan sebagai arsip pembelajaran dan pembanding. Semua perbaikan keamanan, validasi paket, dan hardening event ada di v5.
+4. **Ukuran dan hash pada tabel adalah keadaan sesudah banner versi dan renumbering 8 Desember 2026.** Banner hanya komentar di kepala berkas. SHA-256 lengkap selalu dicatat di `SYNC.md` folder ini.
+
+## Catatan renumbering 8 Desember 2026
+
+Pada 8 Desember 2026 penomoran versi dirampingkan. Berkas v5 lama (hardening November 2026, 38.941 byte) **dihapus** karena dua cacat: bug payload terpotong pada penerimaan ArtDmx (lihat bagian v5 di bawah), dan kegagalan flash saat uji sehingga LCD tidak menampilkan apa pun. Berkas v6 lama kemudian **direname menjadi v5** dan menjadi satu-satunya source aktif. Isi v5 baru identik dengan v6 lama kecuali banner nomor versinya; tidak ada perubahan logika.
+
+Akibatnya, penyebutan "v5" dan "v6" pada baris jejak git sebelum 8 Desember 2026 merujuk berkas lama. Berkas v5 lama dan nama berkas v6 lama masih terbaca di riwayat git sebelum commit renumbering. Pembaca yang membandingkan hash lama di dokumen sebelum tanggal ini dengan keadaan sekarang akan melihat perbedaan itu.
 
 ## Matriks kompatibilitas antar versi
 
-Wiring hardware tidak berubah antar versi. Semua versi memakai pin yang sama: DMX TX pada GPIO17, DMX RX pada GPIO16, enable transceiver RS485 pada GPIO4, LCD I2C pada SDA GPIO21 dan SCL GPIO22, alamat LCD 0x27. Pembangun yang sudah merakit versi lama bisa langsung memakai v6 tanpa mengubah kabel.
+Wiring hardware tidak berubah antar versi. Semua versi memakai pin yang sama: DMX TX pada GPIO17, DMX RX pada GPIO16, enable transceiver RS485 pada GPIO4, LCD I2C pada SDA GPIO21 dan SCL GPIO22, alamat LCD 0x27. Pembangun yang sudah merakit versi lama bisa langsung memakai v5 tanpa mengubah kabel.
 
 | Versi | Baris kode | Library eksternal yang wajib diinstall | Core ESP32 yang tercatat di source | Peran |
-|:---|---:|:---|:---|:---|
+|---|---:|---|:---|:---|
 | v1 | 164 | `WiFiManager`, `ArtnetWifi`, `LiquidCrystal_I2C` | Tidak tercatat di source | PoC awal |
 | v2 | 589 | `LiquidCrystal_I2C` | Board ESP32 v3.3.8 pada header source | Dual-core dan WebServer mandiri |
 | v3 | 682 | `LiquidCrystal_I2C` | Board ESP32 v3.3.8 pada header source | Double buffer dan filter universe |
 | v4 | 680 | `LiquidCrystal_I2C` | Board ESP32 v3.3.8 pada header source | Captive portal |
-| v5 | 996 | `LiquidCrystal_I2C` | Core v2.x dan v3.x pada header source | Hardening produksi |
-| v6 | 1.009 | `LiquidCrystal_I2C` 2.0.0 direkomendasikan | Core v3.x, terverifikasi 3.3.12 | Source aktif dan korektif |
+| v5 (label revisi 5.3) | 1.045 | `LiquidCrystal_I2C` 2.0.0 direkomendasikan | Core v3.x pada header source; terverifikasi compile pada 3.3.12 dan 4.0.0 | Source aktif: hardening produksi, korektif, dan audit keamanan |
 
 Catatan matriks:
 
 1. Library `LiquidCrystal_I2C` adalah satu-satunya library eksternal sejak v2. Semua library lain yang dipakai (`WiFi`, `WebServer`, `DNSServer`, `Preferences`, `WiFiUdp`, `ESPmDNS`, `Wire`, `esp_timer`) adalah bawaan core ESP32.
 2. Untuk core ESP32 3.x, pasang `LiquidCrystal_I2C` versi 2.0.0 yang metadata arsitekturnya `all`. Versi lama 1.1.2 dengan nama ber-spasi metadata-nya khusus AVR dan di Arduino IDE akan ditandai tidak kompatibel dengan board ESP32, meskipun kodenya masih bisa dikompilasi dengan peringatan.
-3. Kredensial WiFi memakai namespace NVS `wifi_data` dengan kunci `ssid` dan `pass` yang sama persis dari v2 sampai v6. Upgrade dari v2, v3, v4, atau v5 langsung ke v6 mempertahankan kredensial yang sudah tersimpan. Upgrade dari v1 tidak mempertahankan kredensial karena v1 menyimpan lewat `WiFiManager` dengan skema penyimpanan internalnya sendiri, jadi modul akan boot ke mode AP untuk disetel ulang satu kali.
+3. Kredensial WiFi memakai namespace NVS `wifi_data` dengan kunci `ssid` dan `pass` yang sama persis dari v2 sampai v5. Upgrade dari v2, v3, atau v4 langsung ke v5 mempertahankan kredensial yang sudah tersimpan. Perangkat yang masih menjalankan v5 lama (berkasnya sudah dihapus) juga mempertahankan kredensial saat diganti ke v5 baru karena namespace yang sama. Upgrade dari v1 tidak mempertahankan kredensial karena v1 menyimpan lewat `WiFiManager` dengan skema penyimpanan internalnya sendiri, jadi modul akan boot ke mode AP untuk disetel ulang satu kali.
 
 ## v1: Proof of Concept
 
@@ -141,11 +146,11 @@ Tidak ada perubahan wiring atau library. Upgrade membawa captive portal dan peny
 
 ### Catatan konteks keturunan
 
-Sesudah snapshot txt v4, baris sketch kerja pada masa yang sama berlanjut lewat commit `cddd36f` tanggal 19 Oktober 2026 yang menambahkan periodic pacing dan penghitung paket. Fitur itu hidup di baris sketch kerja dan menyatu ke dalam arsip v5, bukan ke dalam berkas txt v4 di folder ini. Pembaca publik yang membandingkan txt v4 dengan commit Oktober 2026 tidak akan menemukan `esp_timer` di txt v4 karena memang snapshotnya mendahului perubahan tersebut.
+Sesudah snapshot txt v4, baris sketch kerja pada masa yang sama berlanjut lewat commit `cddd36f` tanggal 19 Oktober 2026 yang menambahkan periodic pacing dan penghitung paket. Fitur itu hidup di baris sketch kerja dan menyatu ke dalam baris v5, bukan ke dalam berkas txt v4 di folder ini. Pembaca publik yang membandingkan txt v4 dengan commit Oktober 2026 tidak akan menemukan `esp_timer` di txt v4 karena memang snapshotnya mendahului perubahan tersebut.
 
-## v5: Hardening produksi
+## v5: Hardening produksi dan korektif (source aktif)
 
-Berkas v5 ditambahkan ke git sebagai salinan arsip historis pada commit `854ff36` tanggal 12 November 2026. Pada saat itu isinya identik dengan sketch kerja final. Baris pengembangan yang menyusunnya tercatat pada commit `2fcf160`, `d53e8b9`, rangkaian commit UI pada 12 November 2026, dan `183c6ac` pada 22 November 2026.
+Berkas v5 saat ini adalah source aktif. Isinya menggabungkan dua tahap yang semula terpisah. Tahap pertama adalah hardening produksi yang masuk pada baris pengembangan v5 lama (commit `2fcf160`, `d53e8b9`, rangkaian commit UI 12 November 2026, dan `183c6ac` 22 November 2026): triple buffering, discovery ArtPoll, registrasi rute satu kali, pacing berbasis `esp_timer`, auto-heal AP, dan pengamanan web. Tahap kedua adalah koreksi validasi paket yang semula diterbitkan sebagai v6. Pada renumbering 8 Desember 2026, berkas v5 lama dihapus dan berkas v6 lama menjadi v5 ini, sehingga pembangun langsung mendapat keseluruhan isi satu berkas.
 
 ### Ditambahkan
 
@@ -169,75 +174,68 @@ Berkas v5 ditambahkan ke git sebagai salinan arsip historis pada commit `854ff36
 3. **Notifikasi LCD diseragamkan.** Frasa `Device Connect!` dipakai konsisten untuk kejadian stasiun AP tersambung di seluruh state.
 4. **Navigasi dua arah setup dan monitor.** Halaman monitor selalu menyediakan tautan kembali ke setup, termasuk saat modul sudah dalam mode RUN.
 5. **Penundaan portabel.** Pola penundaan pada kernel transmisi disesuaikan agar watchdog task tetap ter-feed pada semua jalur tunggu.
+6. **Repo menjadi txt-only.** Berkas sketch `.ino` dihapus dari `firmware/` dan dari cermin thesis. Source aktif adalah txt revisi terbaru, saat ini v5. Alasannya teknis dan terbukti di lapangan: Arduino IDE dan arduino-cli mensyaratkan nama berkas sketch sama dengan nama foldernya, sehingga membuka `.ino` dari folder firmware selalu memicu dialog pemindahan file atau galat sketch hilang. Metode resmi sekarang adalah menempel isi txt ke sketch baru di Arduino IDE, atau memakai script sinkron ke sketchbook.
+7. **Flasher Windows ditulis ulang terhadap kegagalan nyata.** Flasher sekarang men-staging salinan txt yang diganti nama menjadi sketch di folder bernama sama, memvalidasi artefak hasil build, mewajibkan port COM eksplisit yang berstatus OK, dan membersihkan direktori staging sesudah selesai.
+8. **Argumen esptool memakai sintaks v5.** Perintah dan opsi memakai tanda hubung (`write-flash`, `--flash-mode`, `--flash-freq`, `--flash-size`). Bentuk underscore peninggalan esptool v4 membuat esptool 5.3.1 keluar dengan kode 2 sebelum menyentuh board.
+9. **Penomoran versi disederhanakan menjadi satu sistem**: nomor berkas txt adalah ID versinya. Label nomor software lama untuk source aktif dihapus dari source dan dokumen aktif. Prompt perancangan awal dipindah keluar dari folder firmware ke `zzluxora-thesis/notes/artnet_prompt.txt`, agar folder firmware hanya berisi source berversi ditambah changelog dan sync notes.
 
 ### Diperbaiki
 
-1. Variabel animasi LCD dideklarasikan global sebelum dipakai state machine, menghapus bloker kompilasi yang sempat tertanam.
+1. Variabel animasi LCD dideklarasikan global sebelum dipakai state machine, menghapus bloker kompilasi yang sempat tertanam pada baris pengembangan hardening.
 2. Hindcasting bug lama pada commit `183c6ac` ditutup lewat proteksi live-show: endpoint scan mengembalikan 403 selama mode RUN agar discovery radio tidak memicu channel hopping saat show berjalan, dan endpoint reset mengembalikan 409 bila paket DMX aktif mengalir kurang dari tiga detik.
 3. Pencabutan mDNS dan pendaftaran ulang sesudah reconnect memastikan nama `zzlight.local` kembali terlihat oleh jaringan setelah pergantian mode.
+4. **Validasi panjang ArtDmx menjadi satu helper terpusat** `validateArtDmxLength()`. Paket hanya diterima bila panjang berada pada rentang 2 sampai 512, berjumlah genap sesuai spec Art-Net 4, dan tidak melebihi payload yang benar-benar ada pada datagram yang diterima.
+5. **Payload kini dihitung dari ukuran datagram asli** (`packetSize`), bukan dari banyak byte yang sempat disalin aplikasi. Datagram yang lebih besar dari buffer aplikasi ditandai terpotong, sisanya di-drain sampai habis, lalu seluruh datagram dibuang. Paket valid berikutnya selalu mulai dari batas datagram yang bersih. Inilah perbaikan atas bug utama v5 lama: panjang yang tersedia dihitung dari `bytesRead` ke buffer 576 byte sehingga sisa datagram tidak dibuang dan dapat terbaca sebagai awal paket berikutnya.
+6. **Guard payload negatif** ditambahkan sebelum nilai payload diteruskan sebagai `size_t`, sehingga jalur validasi tidak bergantung pada urutan pemeriksaan sebelumnya.
+7. **Komentar performa ditulis ulang secara faktual.** Klaim latensi dan jitter tanpa pengukuran pada revisi lama diganti pernyataan jujur: angka periode adalah nominal desain dan belum terukur di hardware pada revisi ini. Dua komentar durasi spinlock yang menulis klaim nanodetik juga diluruskan menjadi penyebutan spinlock biasa.
+8. **State machine WiFi hilang diperbaiki (audit 8 Des 2026).** Cabang reconnect loop kini tetap berjalan pada state layar `S_WIFI_DISCONN1` dan `S_WIFI_DISCONN2`. Sebelumnya state layar menggantikan mode RUN sehingga percobaan ulang, hitungan 30 detik, fallback AP, dan auto-heal tidak tercapai dan modul dapat macet permanen di layar disconnect. Ingestion Art-Net juga diteruskan selama state disconnect, dan pemilihan IP pada ArtPollReply kini memakai status koneksi WiFi aktual, bukan state layar.
+9. **State layar mati dibersihkan (audit 8 Des 2026).** `S_DEV_CONN` (tanpa `case`) dan `S_MOD_CONN2` (tidak pernah disetel) dihapus. `S_WIFI_ERR` sekarang benar-benar ditampilkan selama 2 detik pada boot tanpa kredensial sebelum AP dibuka; cabang pending CONNECTING yang mati di `handleLCDAnimation()` dihapus.
+10. **Drain UDP dibatasi (audit 8 Des 2026).** Loop penerimaan menguras maksimal 64 paket per putaran loop agar banjir paket tidak melaparkan penanganan web dan LCD. Argumen `WiFi.scanNetworks` diperjelas menjadi `(false, false)` sesuai signature core 4.0.0, dan scan juga ditolak selama state disconnect.
+11. **Layar perpisahan diperpanjang (audit 8 Des 2026).** Handler simpan kredensial dan reset menahan layar `Module Connect!`/`WiFi Reset!` selama 1500 ms sebelum restart, sebelumnya 500 ms.
 
-### Dihapus
+### Revisi 5.3 pasca-audit keamanan (8 Des 2026)
 
-1. Registrasi rute ganda per mode dari v2 sampai v4.
-2. Komentar banner dekoratif pada kepala source sebagai bagian perapihan gaya pada baris ini.
-3. Jalur percobaan dan kode sisa yang tidak lagi terpakai sebagai bagian dari penyatuan rute dan state.
+Berkas tetap `artnet_dmx_v5.txt`; label revisi source naik menjadi v5.3 dan field VersInfo pada ArtPollReply menjadi 5.3 (sebelumnya 5.2, label lama yang diwarisi baris v5 lama/v6). Revisi ini hardening keamanan dan pemeriksaan kegagalan tulis, tanpa perubahan perilaku DMX normal:
 
-### Keterbatasan pada versi ini
+1. **Origin guard untuk endpoint mutasi.** `/connect`, `/reset`, dan `/reboot` menolak dengan 403 request browser yang Origin-nya bukan alamat modul sendiri (IP AP, IP STA, atau `zzlight.local`). Request tanpa header Origin (misalnya curl dari operator) tetap diterima. Ini memblokir form POST lintas situs sederhana dari website lain di browser operator.
+2. **CORS wildcard dihapus.** Header `Access-Control-Allow-Origin: *` pada `/status` dan `/scan` diganti `Cache-Control: no-store`. Halaman monitor beroperasi same-origin sehingga tidak membutuhkan CORS.
+3. **ArtPollReply dikirim ke port sumber peminta** (fallback 6454 bila nol) dan dibatasi minimal 100 ms antar-balasan untuk meredam banjir ArtPoll.
+4. **Hasil tulis NVS diperiksa.** Handler `/connect` memverifikasi `begin` dan `putString` sebelum membalas sukses dan restart; handler `/reset` memverifikasi `begin` dan `clear`. Kegagalan dibalas 500 tanpa restart, dan kredensial pada variabel global hanya diperbarui sesudah tulis berhasil.
+5. **Status AP jujur.** `/status` pada mode AP kini melaporkan `No Device` bila belum ada stasiun terhubung, sebelumnya selalu `Connected`.
 
-1. **Bug payload terpotong.** Panjang ArtDmx yang tersedia dihitung dari byte yang berhasil disalin aplikasi ke buffer 576 byte (`bytesRead`), bukan dari ukuran datagram UDP asli. Untuk datagram yang lebih besar dari buffer tersebut, sisa byte datagram tidak dibuang dan dapat terbaca sebagai awal paket berikutnya. Inilah kelemahan utama yang memicu pekerjaan korektif pada v6.
-2. Angka 43,07 Hz adalah nominal hitungan desain dari konstanta periode. Laju wire aktual belum diukur dengan osiloskop pada revisi ini, dan dokumen lama yang mengklaim angka lebih tinggi tanpa jeda tidak didukung isi source.
-3. Library LCD yang dipakai pada masa itu, versi 1.1.2 dengan nama ber-spasi, metadata arsitekturnya hanya AVR. Kompilasi tetap berhasil karena kodenya portabel, tetapi Arduino IDE modern menandainya tidak kompatibel dengan board ESP32.
-4. File sketch kerja pada masa itu masih bernama `.ino` final dan folder sketch sempat mengalami penataan ulang, termasuk penghapusan subfolder sketch ganda pada commit `e648bc2`, sebelum akhirnya sistem txt-only pada v6.
+Verifikasi revisi ini: logic test 92 pemeriksaan lulus tanpa gagal, host boundary test lulus, compile core 4.0.0 lulus (1.090.561 byte, 83%), Playwright lulus. Rincian pada `TEST.md` di root workspace (dokumen lokal, tidak dicerminkan).
 
-### Catatan upgrade ke v6
-
-Tidak ada perubahan wiring, pin, kredensial NVS, atau format konfigurasi. Upgrade dari v5 ke v6 hanya mengganti source yang ditempel ke sketch IDE. Perilaku yang berubah hanya pada penerimaan paket malformed: paket dengan panjang ganjil, di luar 2 sampai 512, melebihi payload yang diterima, atau terpotong dari datagram raksasa kini dibuang dengan bersih, bukan lagi berisiko mengotori frame berikutnya.
-
-## v6: Korektif, txt-only, dan versi aktif
-
-Versi v6 adalah source yang harus dipakai oleh pembangun baru. Perubahannya dibagi menjadi perbaikan perilaku firmware, perubahan cara repo menyimpan source, dan perubahan alat bantu di sekitar source.
-
-### Diperbaiki pada perilaku firmware
-
-1. **Validasi panjang ArtDmx menjadi satu helper terpusat** `validateArtDmxLength()`. Paket hanya diterima bila panjang berada pada rentang 2 sampai 512, berjumlah genap sesuai spec Art-Net 4, dan tidak melebihi payload yang benar-benar ada pada datagram yang diterima.
-2. **Payload kini dihitung dari ukuran datagram asli** (`packetSize`), bukan dari banyak byte yang sempat disalin aplikasi. Datagram yang lebih besar dari buffer aplikasi ditandai terpotong, sisanya di-drain sampai habis, lalu seluruh datagram dibuang. Paket valid berikutnya selalu mulai dari batas datagram yang bersih.
-3. **Guard payload negatif** ditambahkan sebelum nilai payload diteruskan sebagai `size_t`, sehingga jalur validasi tidak bergantung pada urutan pemeriksaan sebelumnya.
-4. **Komentar perfoma ditulis ulang secara faktual.** Klaim latensi dan jitter tanpa pengukuran pada revisi lama diganti pernyataan jujur: angka periode adalah nominal desain dan belum terukur di hardware pada revisi ini. Dua komentar durasi spinlock yang menulis klaim nanodetik juga diluruskan menjadi penyebutan spinlock biasa.
-
-### Ditambahkan
+### Ditambahkan di sekitar source
 
 1. **Test host native untuk validasi panjang.** `firmware/tests/run_host_tests.ps1` mengekstrak helper produksi langsung dari source txt aktif, menyisipkannya ke file test, mengompilasinya dengan MSVC, dan menjalankan assertion batas: minimum dan maksimum lulus, nol dan nilai di luar rentang serta panjang ganjil dan payload terpotong ditolak. Karena helper diekstrak dari source produksi, test tidak bisa diam-diam menguji salinan yang berbeda.
 2. **Script sinkron Arduino IDE** `tools/sync_to_arduino_ide.ps1` yang menyalin txt aktif ke sketchbook sebagai sketch bernama cocok, menolak menimpa salinan yang berbeda tanpa `-Force`, dan memverifikasi hash sesudah salin.
 3. **Mode build tanpa board** pada flasher Windows (`-BuildOnly`) untuk pemeriksaan compile sebelum board dicolokkan.
-4. **Banner versi pada kepala setiap txt v1 sampai v6**, **berkas changelog folder ini**, dan **verifier paritas yang sadar prefix** `artnet_dmx_*` pada `tools/verify_firmware_sync.py` beserta penyesuaiannya pada test Playwright dan test host.
-
-### Diubah
-
-1. **Repo menjadi txt-only.** Berkas sketch `.ino` dihapus dari `firmware/` dan dari cermin thesis. Source aktif adalah txt revisi terbaru, saat ini v6. Alasannya teknis dan terbukti di lapangan: Arduino IDE dan arduino-cli mensyaratkan nama berkas sketch sama dengan nama foldernya, sehingga membuka `.ino` dari folder firmware selalu memicu dialog pemindahan file atau galat sketch hilang. Metode resmi sekarang adalah menempel isi txt ke sketch baru di Arduino IDE, atau memakai script sinkron ke sketchbook.
-2. **Flasher Windows ditulis ulang terhadap kegagalan nyata.** Flasher lama menyalin sketch ke folder staging bernama benar, tetapi penulisan ulang sesudahnya malah mengompilasi path repo langsung dan pasti gagal. Versi sekarang men-staging salinan txt yang diganti nama menjadi sketch di folder bernama sama, memvalidasi keempat artefak hasil build, mewajibkan port COM eksplisit yang berstatus OK, dan membersihkan direktori staging sesudah selesai.
-3. **Argumen esptool diperbarui ke sintaks v5.** Perintah dan opsi memakai tanda hubung (`write-flash`, `--flash-mode`, `--flash-freq`, `--flash-size`). Bentuk underscore peninggalan esptool v4 membuat esptool 5.3.1 keluar dengan kode 2 sebelum menyentuh board.
-4. **Prompt perancangan awal dipindah keluar dari folder firmware** ke `zzluxora-thesis/notes/artnet_prompt.txt`, agar folder firmware hanya berisi source berversi ditambah changelog dan sync notes.
-5. **Penomoran versi disederhanakan menjadi satu sistem**: nomor berkas txt adalah ID versinya. Label nomor software lama untuk source aktif dihapus dari source dan dokumen aktif.
+4. **Banner versi pada kepala setiap txt v1 sampai v5**, **berkas changelog folder ini**, dan **verifier paritas yang sadar prefix** `artnet_dmx_*` pada `tools/verify_firmware_sync.py` beserta penyesuaiannya pada test Playwright dan test host.
 
 ### Dihapus
 
-1. Berkas `.ino` aktif dari kedua folder firmware dan cerminnya.
-2. Berkas prompt dari kedua folder firmware.
-3. Klaim kecepatan dan latensi yang tidak didukung pengukuran dari komentar versi sebelumnya.
-4. Label versi ganda yang membuat satu source terbaca sebagai dua versi sekaligus.
+1. Registrasi rute ganda per mode dari v2 sampai v4.
+2. Komentar banner dekoratif pada kepala source sebagai bagian perapihan gaya pada baris hardening.
+3. Jalur percobaan dan kode sisa yang tidak lagi terpakai sebagai bagian dari penyatuan rute dan state.
+4. Berkas `.ino` aktif dari kedua folder firmware dan cerminnya, berkas prompt dari kedua folder firmware, klaim kecepatan dan latensi yang tidak didukung pengukuran dari komentar versi sebelumnya, dan label versi ganda yang membuat satu source terbaca sebagai dua versi sekaligus.
+5. **Berkas v5 lama dan nama berkas v6 lama** pada renumbering 8 Desember 2026: v5 lama dihapus karena bug payload terpotong dan kegagalan flash pada uji, v6 lama direname menjadi v5 aktif.
+
+### Keterbatasan pada versi ini
+
+1. **Batas yang tersisa bersifat fisik, bukan logika.** Bentuk sinyal break dan MAB, laju frame wire aktual, dan respons fixture belum diukur dengan instrumen pada v5. Angka 43,07 Hz adalah nominal hitungan desain dari konstanta periode; laju wire aktual belum diukur dengan osiloskop. Pembangun yang memakai modul ini untuk event tetap wajib memeriksa sinyal sekali jalan dengan fixture asli dan, bila tersedia, osiloskop atau logic analyzer pada jalur MAX485.
+2. Library LCD versi 2.0.0 dengan garis bawah dipakai untuk core ESP32 3.x ke atas. Versi lama 1.1.2 masih bisa dikompilasi dengan peringatan pada banyak toolchain, tetapi metadata AVR-nya membuatnya ditandai tidak kompatibel oleh Arduino IDE modern.
 
 ### Kesiapan event menurut audit 7 Desember 2026
 
 1. **Boot dan jaringan.** Tanpa kredensial modul membuka AP captive portal. Dengan kredensial yang benar modul masuk mode RUN dan mDNS aktif. Router yang hilang sesaat ditahan dengan frame terakhir sampai jendela blackout 10 detik, lalu lampu dipadamkan terkendali. Router yang hilang lama memicu AP darurat dengan penyembuhan latar belakang.
 2. **Selama show.** Penerimaan paket di Core 1 dan transmisi DMX di Core 0 berjalan terpisah. Penyerang frame, broadcast ArtPoll, dan antrean paket padat tidak menyentuh buffer yang sedang ditransmisikan.
 3. **Pengaman operator.** Scan WiFi ditolak selama mode RUN. Reset konfigurasi ditolak selama streaming aktif. Portal setup tetap terjangkau dari monitor untuk koreksi jaringan tanpa menyentuh show.
-4. **Batas yang tersisa bersifat fisik, bukan logika.** Bentuk sinyal break dan MAB, laju frame wire aktual, dan respons fixture belum diukur dengan instrumen pada v6. Pembangun yang memakai modul ini untuk event tetap wajib memeriksa sinyal sekali jalan dengan fixture asli dan, bila tersedia, osiloskop atau logic analyzer pada jalur MAX485.
 
 ### Panduan upgrade pembangun
 
-1. Dari v5: langsung ganti isi sketch dengan txt v6. Wiring, pin, kredensial, dan alamat IP hasil DHCP tidak berubah. Satu-satunya perbedaan perilaku yang terlihat adalah paket malformed yang dulu ikut masuk kini dibuang, dan datagram raksasa tidak lagi mengotori paket sesudahnya.
-2. Dari v4 ke bawah: langsung lompat ke v6 diperbolehkan. Pembangun mendapat captive portal v4, discovery ArtPoll v5, triple buffering, dan seluruh hardening v6 sekaligus. Kredensial tersimpan dipertahankan karena namespace NVS yang sama sejak v2.
-3. Dari v1: wiring sama, tetapi kredensial harus disetel ulang satu kali lewat portal v6 karena v1 menyimpan kredensial dengan skema `WiFiManager`.
+1. Dari v4 ke bawah: langsung lompat ke v5. Pembangun mendapat captive portal v4, discovery ArtPoll, triple buffering, dan seluruh hardening serta koreksi v5 sekaligus. Kredensial tersimpan dipertahankan karena namespace NVS yang sama sejak v2.
+2. Dari v5 lama (berkas sudah dihapus): langsung ganti isi sketch dengan txt v5 baru. Wiring, pin, kredensial, dan alamat IP hasil DHCP tidak berubah. Satu-satunya perbedaan perilaku yang terlihat adalah paket malformed yang dulu ikut masuk kini dibuang, dan datagram raksasa tidak lagi mengotori paket sesudahnya.
+3. Dari v1: wiring sama, tetapi kredensial harus disetel ulang satu kali lewat portal v5 karena v1 menyimpan kredensial dengan skema `WiFiManager`.
 4. Library LCD: untuk core ESP32 3.x gunakan `LiquidCrystal_I2C` versi 2.0.0. Versi lama 1.1.2 masih bisa dikompilasi dengan peringatan pada banyak toolchain, tetapi metadata AVR-nya membuatnya ditandai tidak kompatibel oleh Arduino IDE modern.
 
 ## Jejak git ringkas
@@ -247,18 +245,23 @@ Versi v6 adalah source yang harus dipakai oleh pembangun baru. Perubahannya diba
 | 2026-08-20 | `1eb1ac9` | Import awal. Txt v1 sampai v4 masuk bersama tutorial, firmware, skematik, foto, dan laporan. |
 | 2026-08-20 | `6876a6d` | Penataan ulang workspace dengan PRD, REVIEW, dan laporan PDF. |
 | 2026-10-19 | `cddd36f` | Baris sketch kerja mencapai v4 dengan periodic pacing dan penghitung paket. |
-| 2026-11-12 | `2fcf160` | Triple buffering masuk pada baris v5. |
-| 2026-11-12 | `d53e8b9` | Registrasi rute satu kali dan ArtPollReply terverifikasi pada baris v5. |
+| 2026-11-12 | `2fcf160` | Triple buffering masuk pada baris v5 lama. |
+| 2026-11-12 | `d53e8b9` | Registrasi rute satu kali dan ArtPollReply terverifikasi pada baris v5 lama. |
 | 2026-11-12 | `e648bc2` | Subfolder sketch ganda yang redundan dihapus. |
-| 2026-11-12 | `854ff36` | Txt v5 disimpan sebagai arsip historis. |
-| 2026-11-22 | `183c6ac` | Hardening v5 lanjutan: auto-heal AP, live-show guard, flasher. |
+| 2026-11-12 | `854ff36` | Txt v5 lama disimpan sebagai arsip historis (berkas ini dihapus pada renumbering 8 Desember 2026). |
+| 2026-11-22 | `183c6ac` | Hardening v5 lama lanjutan: auto-heal AP, live-show guard, flasher. |
 | 2026-11-26 | `5a77848` | Tautan ekosistem empat repo dan pemeriksa paritas firmware. |
 | 2026-12-02 | `3a57e82` | Kontrak mirror dan aturan paritas firmware dikunci. |
-| 2026-12-07 | `9ca639f` | Txt-only: `.ino` dihapus, v6 menjadi source aktif, flasher dan script sinkron dialihkan ke txt, sintaks esptool v5 diperbaiki. |
+| 2026-12-07 | `9ca639f` | Txt-only: `.ino` dihapus, v6 lama menjadi source aktif, flasher dan script sinkron dialihkan ke txt, sintaks esptool v5 diperbaiki. v6 lama dinomori ulang menjadi v5 pada 8 Desember 2026. |
+| 2026-12-08 | commit renumbering | V5 lama dihapus (bug payload terpotong dan kegagalan flash pada uji), v6 lama direname menjadi v5; changelog, SYNC, dan tools diselaraskan ke penomoran baru. |
 
-## Verifikasi yang tercatat untuk v6
+## Verifikasi yang tercatat untuk v5
 
-1. Compile arduino-cli dengan core ESP32 3.3.12 dan board DOIT ESP32 DEVKIT V1 berhasil lewat folder staging bernama benar. Ukuran sketch tercatat 1.019.932 byte (77% memori program) dan variabel global 53.032 byte (16%) pada build isi logika yang sama.
-2. Host test native menjalankan assertion batas terhadap helper produksi yang diekstrak dari txt aktif dan lulus untuk kasus minimum, maksimum, ganjil, terpotong, dan di luar rentang.
-3. Paritas enam txt antara folder ini dan cermin thesis terverifikasi dengan hash SHA-256, dan pemeriksa ekosistem lintas repo lulus termasuk paritas definisi fixture.
-4. Upload fisik, bentuk sinyal DMX terukur, dan respons PAR LED pada build ber-banner ini dinyatakan apa adanya di dokumen rilis repo: menunggu flash manual pemilik dan uji fixture di lokasi.
+1. Compile arduino-cli dengan core ESP32 3.3.12 dan board DOIT ESP32 DEVKIT V1 berhasil lewat folder staging bernama benar. Ukuran sketch tercatat 1.019.932 byte (77% memori program) dan variabel global 53.032 byte (16%) pada build isi logika yang sama sebelum banner versi ditambahkan.
+2. Compile ulang dengan core ESP32 4.0.0 pada 8 Desember 2026 berhasil: sketch 1.089.465 byte (83%), variabel global 55.984 byte (17%). Flash manual pemilik di Arduino IDE 2.3.11 dengan core 4.0.0 juga berhasil (sketch 1.089.529 byte, semua segmen flash terverifikasi hash, hard reset sukses) sesudah sketch kosong pembersih terlebih dahulu.
+3. Host test native menjalankan assertion batas terhadap helper produksi yang diekstrak dari txt aktif dan lulus untuk kasus minimum, maksimum, ganjil, terpotong, dan di luar rentang.
+4. Uji fisik dengan QLC+ pada 8 Desember 2026: PAR LED menyala mengikuti Art-Net Universe 0 dan dinilai pemilik lebih responsif dibandingkan v4. Penilaian responsif ini adalah observasi pemilik, bukan pengukuran latensi terukur.
+5. Paritas lima txt dan changelog antara folder ini dan cermin thesis terverifikasi dengan hash SHA-256, dan pemeriksa ekosistem lintas repo lulus termasuk paritas definisi fixture.
+6. Audit logika dan pengujian host pada 8 Desember 2026 (`firmware/tests/run_logic_tests.ps1`): 84 pemeriksaan lulus tanpa gagal (validasi panjang, komposisi Port-Address, ekstraksi OpCode, escaping JSON, offset ArtPollReply, aritmetika pacing, dan model state machine reconnect) plus host test batas yang sudah ada. Suite Playwright web UI juga lulus 100% pada dua viewport. Rincian, temuan, dan risiko sisa dicatat pada `TEST.md` di root workspace (dokumen lokal, tidak dicerminkan).
+7. Audit keamanan revisi 5.3 pada 8 Desember 2026: pemeriksaan keamanan baru (tanpa CORS wildcard, Origin guard pada endpoint mutasi, color throttle dan tujuan port sumber ArtPoll, pemeriksaan hasil tulis NVS, label revisi 5.3) lulus pada total 92 pemeriksaan logic test tanpa gagal, compile core 4.0.0 pada 1.090.561 byte (83%) dan variabel global 55.992 byte (17%), serta Playwright lulus. Rincian pada `TEST.md` di root workspace (dokumen lokal, tidak dicerminkan).
+8. Bentuk sinyal DMX terukur dengan instrumen dinyatakan apa adanya: belum dilakukan untuk rilis ini.
